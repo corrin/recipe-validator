@@ -1,0 +1,3 @@
+[submodule "vendor/kitchen-table"]
+	path = vendor/kitchen-table
+	url = https://github.com/Bytesizedinfo/kitchen-table

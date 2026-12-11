@@ -5,12 +5,12 @@ only says where to look (PUBLISHERS), what to keep (categories.toml), and where 
 save it. Parsing is a later stage; here we keep each page (scripts and styles
 stripped, schema.org JSON-LD kept) plus an index line.
 
-    uv run scrapy runspider src/recipe_validator/get/spider.py \
-        -a data_dir=../recipe-validator-data -o ../recipe-validator-data/index.jsonl
+    uv run scrapy runspider src/recipe_validator/get/spider.py -a data_dir=../recipe-validator-data
 """
 
 import gzip
 import re
+import shutil
 import tomllib
 from collections import Counter
 from pathlib import Path
@@ -21,15 +21,13 @@ from w3lib.html import remove_tags_with_content
 
 # Publishers that document a recipe-testing process.
 PUBLISHERS = [
-    "www.seriouseats.com",
     "www.kingarthurbaking.com",
-    "www.saveur.com",
     "leitesculinaria.com",
     "www.tasteofhome.com",
     "www.bbcgoodfood.com",
     "www.womensweeklyfood.com.au",
     "www.goodhousekeeping.com",
-    "www.177milkstreet.com",
+    "www.recipetineats.com",
 ]
 CONFIG = tomllib.loads((Path(__file__).parent / "categories.toml").read_text())
 CATEGORIES = {
@@ -59,11 +57,13 @@ class TrustedRecipes(SitemapSpider):
         "HTTPCACHE_ENABLED": True,
         "MAX_PER_SITE": 12,  # per category, counted before non-recipe pages are dropped
         "LOG_LEVEL": "INFO",
+        "FEEDS": {"%(data_dir)s/index.jsonl": {"format": "jsonlines", "mode": "overwrite"}},
     }
 
     def __init__(self, data_dir: str = "recipe-data", **kwargs):
         super().__init__(**kwargs)
         self.data_dir = Path(data_dir).resolve()
+        shutil.rmtree(self.data_dir / "pages", ignore_errors=True)
         self.queued = Counter()
 
     def sitemap_filter(self, entries):
@@ -74,15 +74,17 @@ class TrustedRecipes(SitemapSpider):
             if category and self.queued[key] < cap:
                 self.queued[key] += 1
                 yield entry
-            elif entry["loc"].endswith((".xml", ".xml.gz")):
+            elif urlparse(entry["loc"]).path.endswith((".xml", ".xml.gz")):
                 yield entry  # child sitemaps
 
     def parse(self, response):
         ld = response.css('script[type="application/ld+json"]').getall()
-        if not any('"Recipe"' in block for block in ld):
-            return  # not a recipe page
+        if not any("recipeIngredient" in b and "recipeInstructions" in b for b in ld):
+            return  # not a complete recipe
+        if re.search(r'"author"[^\]]{0,200}Ina Garten', " ".join(ld)):
+            return  # syndicated from her cookbooks, not tested by the publisher
         host = urlparse(response.url).netloc.removeprefix("www.")
-        slug = urlparse(response.url).path.strip("/").replace("/", "_")[-100:]
+        slug = urlparse(response.url).path.strip("/").removesuffix(".html").replace("/", "_")[-100:]
         category = category_of(response.url)
         path = Path("pages") / category / f"{host}__{slug}.html.gz"
         page = remove_tags_with_content(response.text, ("script", "style", "svg", "noscript"))
