@@ -17,7 +17,7 @@ import sys
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
-from openai import OpenAI
+from openai import OpenAI, OpenAIError
 from recipe_scrapers import scrape_html
 
 DISH_TYPES = [
@@ -53,17 +53,23 @@ def tags(recipe) -> str:
     return "\n".join(found)
 
 
-def classify(row: dict, data_dir: Path) -> dict:
+def classify(row: dict, data_dir: Path) -> dict | None:
+    """Returns None if the call fails; the recipe is retried on the next run."""
     html = gzip.decompress((data_dir / row["file"]).read_bytes()).decode()
     recipe = scrape_html(html, org_url=row["url"], supported_only=False)
-    reply = client.chat.completions.create(
-        model=MODEL,
-        response_format={"type": "json_object"},
-        messages=[
-            {"role": "system", "content": PROMPT},
-            {"role": "user", "content": f"{recipe.title()}\n{tags(recipe)}"},
-        ],
-    )
+    try:
+        reply = client.chat.completions.create(
+            model=MODEL,
+            extra_body={"enable_thinking": False},  # a tag lookup needs no reasoning
+            response_format={"type": "json_object"},
+            messages=[
+                {"role": "system", "content": PROMPT},
+                {"role": "user", "content": f"{recipe.title()}\n{tags(recipe)}"},
+            ],
+        )
+    except OpenAIError as error:
+        print(f"skipped {row['url']}: {error}")
+        return None
     dish_type = json.loads(reply.choices[0].message.content).get("dish_type")
     return {"url": row["url"], "dish_type": dish_type if dish_type in DISH_TYPES else "other"}
 
@@ -77,6 +83,8 @@ def main(data_dir: Path) -> None:
     todo = [r for r in rows if r["url"] not in done]
     with ThreadPoolExecutor(8) as pool:
         for result in pool.map(lambda r: classify(r, data_dir), todo):
+            if result is None:
+                continue
             db.execute("INSERT INTO dish_types VALUES (?, ?, ?)", (*result.values(), MODEL))
             db.commit()
     print(f"classified {len(todo)} recipes with {MODEL}")
