@@ -1,4 +1,4 @@
-from recipe_validator.thermal import (
+from recipe_validator.cook.thermal import (
     BACON,
     CHICKEN_THIGH,
     Layer,

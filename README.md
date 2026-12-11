@@ -2,7 +2,7 @@
 
 Finds recipes that won't work as written, before anyone cooks them.
 
-Two checks:
+What it checks:
 
 1. **Will the food come out right?** A lightweight cooking simulator follows each ingredient
    through the recipe: core temperature, surface drying, browning, burning. It flags
@@ -19,21 +19,34 @@ lowest fidelity that still catches real failures, not to build a physics engine.
 
 A later version will suggest fixes too: reordering steps, adjusting times and heat.
 
-## Status
+## Stages
 
-Early. Done so far:
+Each stage is a separate module under `src/recipe_validator/`, run on its own:
 
-- the 1D heat-transfer core (`src/recipe_validator/thermal.py`) and its tests
-- recipe data in tiers (see [data/README.md](data/README.md)): 15 calibration
-  categories with tooling to collect tested, published recipes into a private data repo,
-  plus 1,587 CC BY-SA Wikibooks recipes for parser and flaw-finder testing
+| Stage | Module | Built on | Status |
+|---|---|---|---|
+| 1. Get trusted recipes | `get/` | [Scrapy](https://scrapy.org) | spider ready; categories in `get/categories.toml` |
+| 2. Parse recipes | `parse/` | [recipe-scrapers](https://github.com/hhursev/recipe-scrapers), [ingredient-parser](https://github.com/strangetom/ingredient-parser) | not started |
+| 3. Simulate the food cooking | `cook/` | numpy | 1D heat model (`cook/thermal.py`) |
+| 4. Simulate the cook and timing | `kitchen/` | not chosen yet | not started |
 
-Not built yet: recipe parsing, the step/task-time model, the robot check and calibration.
+We write as little code as possible: if a maintained library does the job, we use it.
+
+### Stage 1: getting recipes
+
+Recipes come only from publishers that document a testing process (test kitchens or
+tester panels), sorted into dish types (casseroles, soups, curries, cakes, biscuits…),
+at least 12 of each. Recipe text is copyrighted, so pages are saved to a separate
+private data repo; this repo publishes only code and findings.
+
+```bash
+uv run scrapy runspider src/recipe_validator/get/spider.py -a data_dir=../recipe-validator-data -o ../recipe-validator-data/index.jsonl
+```
 
 ## Example
 
 ```python
-from recipe_validator.thermal import BACON, CHICKEN_THIGH, Layer, oven, simulate
+from recipe_validator.cook.thermal import BACON, CHICKEN_THIGH, Layer, oven, simulate
 
 bare = simulate([Layer(CHICKEN_THIGH, 25)], oven(200))
 wrapped = simulate([Layer(BACON, 4), Layer(CHICKEN_THIGH, 25), Layer(BACON, 4)], oven(200))

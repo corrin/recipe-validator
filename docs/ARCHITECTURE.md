@@ -34,7 +34,7 @@ getting thickness right matters far more than getting conductivity right.
 
 ### Worked example: chicken thighs, 200 °C oven
 
-From `thermal.py`, with uncalibrated literature properties:
+From `cook/thermal.py`, with uncalibrated literature properties:
 
 | Thigh thickness | Bare, core 74 °C | Wrapped in 4 mm bacon |
 |---|---|---|

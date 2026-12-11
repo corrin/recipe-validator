@@ -1,0 +1,92 @@
+# Dish-type categories for collecting trusted recipes.
+# A recipe URL goes in the first category whose `match` regex hits its slug and whose
+# `exclude` doesn't. Edit this file, not the spider, to change coverage.
+# Goal: at least `minimum` recipes per category, so later stages see every style of cooking.
+
+minimum = 12
+
+[categories.casseroles]
+match = "casserole|gratin|hotpot|lasagn|moussaka|shepherds?-pie|cottage-pie|enchilada|baked-ziti|bake$"
+exclude = "cake|cookie|bread"
+
+[categories.soups]
+match = "soup|chowder|bisque|minestrone|broth|laksa|pho\\b|ramen"
+exclude = "dumpling"
+
+[categories.stews-braises]
+match = "stew|brais|ragu|goulash|tagine|bourguignon|pot-roast|short-ribs|osso-buco|coq-au-vin|chili"
+exclude = "dog"
+
+[categories.curries]
+match = "curry|masala|korma|vindaloo|dal\\b|dhal|tikka|rendang|massaman|biryani"
+exclude = "paste$|powder"
+
+[categories.roasts]
+match = "roast-(chicken|beef|lamb|pork|turkey|duck)|roasted-(chicken|turkey|pork|lamb)|prime-rib|leg-of-lamb|pork-belly|porchetta|rib-roast"
+exclude = "sandwich|salad|soup"
+
+[categories.grills-barbecue]
+match = "grill|barbecue|bbq|kebab|skewer|satay|souvlaki"
+exclude = "sauce|rub$|cheese"
+
+[categories.stir-fries]
+match = "stir-fr|fried-rice|lo-mein|chow-mein|pad-thai|kung-pao|teriyaki"
+
+[categories.pan-fried]
+match = "pan-seared|pan-fried|seared|saute|schnitzel|cutlet|steak"
+exclude = "salad|sandwich|sauce"
+
+[categories.deep-fried]
+match = "deep-fr|fried-chicken|fritter|tempura|doughnut|donut|french-fries|chips$|falafel|churro|pakora|samosa"
+exclude = "air-fr|baked"
+
+[categories.savoury-pies]
+match = "(chicken|beef|pork|steak|mince|meat|fish|pot|game)-pie|quiche|pasty|empanada|sausage-roll|pie-floater|wellington"
+
+[categories.pasta]
+match = "pasta|spaghetti|penne|linguine|fettuccine|macaroni|mac-and-cheese|carbonara|bolognese|gnocchi|ravioli|tortellini"
+exclude = "salad|dough$|sauce$"
+
+[categories.rice-grains]
+match = "risotto|pilaf|pilau|paella|jollof|polenta|congee|rice"
+exclude = "pudding|salad|fried-rice|rice-krispie|paper"
+
+[categories.eggs]
+match = "omelet|frittata|scrambled-egg|poached-egg|boiled-egg|fried-egg|shakshuka|eggs-benedict|egg"
+exclude = "eggplant|aubergine|nog|salad|roll"
+
+[categories.fish-seafood]
+match = "salmon|cod\\b|fish|prawn|shrimp|scallop|mussel|tuna|halibut|trout|snapper|crab|lobster|squid"
+exclude = "sauce$|salad"
+
+[categories.vegetables]
+match = "roast(ed)?-(potato|vegetable|carrot|pumpkin|squash|cauliflower|broccoli|brussels|beet|kumara|sweet-potato)|mashed|potatoes|cauliflower|broccoli|brussels|green-beans|mushrooms|eggplant|aubergine|zucchini|courgette"
+exclude = "salad|soup|cake|bread"
+
+[categories.breads]
+match = "bread|loaf|focaccia|baguette|brioche|rolls$|bagel|pizza|sourdough|ciabatta|challah|naan|flatbread|scone"
+exclude = "banana|zucchini|pudding|crumb|stuffing|corn"
+
+[categories.cakes]
+match = "cake|banana-bread|zucchini-bread|cornbread|muffin|brownie|gingerbread|torte|sponge|lamington"
+exclude = "pancake|crab|fish|rice-cake|potato|cookie"
+
+[categories.biscuits-cookies]
+match = "biscuit|cookie|shortbread|biscotti|anzac|macaron|ginger-nut|snickerdoodle|crackers"
+exclude = "dough-dip|ice-cream|cookie-cake|gravy"
+
+[categories.slices-bars]
+match = "-slice\\b|^slice|-bars?\\b|blondie|flapjack|traybake|rocky-road|lemon-bars"
+exclude = "pizza|bacon|apple-slices"
+
+[categories.pastry-tarts]
+match = "tart|galette|pie-crust|pastry|croissant|eclair|profiterole|apple-pie|pumpkin-pie|pecan-pie|cherry-pie|meringue-pie|strudel|danish|baklava"
+exclude = "pop-tart|tartar|tartine"
+
+[categories.desserts-puddings]
+match = "pudding|custard|creme-brulee|panna-cotta|crumble|cobbler|souffle|pavlova|trifle|flan|cheesecake|mousse|clafoutis"
+exclude = "yorkshire|black-pudding|chia"
+
+[categories.sauces-preserves]
+match = "caramel|jam$|-jam|chutney|marmalade|gravy|sauce|toffee|fudge|curd|hollandaise|bechamel|relish|ketchup"
+exclude = "with|in-|cake|cookie|pudding|brownie"
