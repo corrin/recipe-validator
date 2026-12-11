@@ -93,6 +93,29 @@ def window(timeline: list[dict], ladder: list[str], target: str) -> tuple:
     return reached, past
 
 
+def outside(sample: dict, target: str) -> dict:
+    """The rest of the piece at the moment its centre reaches the target: surface temperature,
+    how much of it has gone past the target (mass share, and as a layer that deep, mm), and the
+    share of its water the outer 2 mm still holds."""
+    prof = sample.get("profile") or []
+    labels = [r["label"] for r in prof]
+    # nothing to go past on the ladder's last rung
+    if target not in labels or labels[-1] == target:
+        return {
+            "surface_c": sample["surfaceT"],
+            "past_pct": None,
+            "past_mm": None,
+            "water_outer": sample["water_outer_2mm"],
+        }
+    i = labels.index(target)
+    return {
+        "surface_c": sample["surfaceT"],
+        "past_pct": 100 * sum(r["frac"] for r in prof[i + 1 :]),
+        "past_mm": prof[i]["beyond_mm"],
+        "water_outer": sample["water_outer_2mm"],
+    }
+
+
 def cook(recipe: dict) -> list[dict]:
     """One row per oven-cooked ingredient and scenario."""
     foods, jobs = sim_foods(), []
@@ -123,6 +146,7 @@ def cook(recipe: dict) -> list[dict]:
         ladder, target = foods[food["sim_food"]]["ladder"], food["target_doneness"]
         reached, past = window(result["timeline"], ladder, target)
         at = {s["min"]: s["doneness"] for s in result["timeline"]}
+        ready = next((s for s in result["timeline"] if s["min"] == reached), None)
         if reached is None or reached > hi:
             verdict = "too short"
         elif past is not None and past <= lo:
@@ -139,6 +163,7 @@ def cook(recipe: dict) -> list[dict]:
                 "recipe_min": (lo, hi),
                 "at_recipe_time": at.get(hi),
                 "verdict": verdict,
+                "when_ready": ready and outside(ready, target),
             }
         )
     return rows

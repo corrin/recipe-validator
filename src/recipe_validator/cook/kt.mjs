@@ -2,7 +2,8 @@
 // {food, mass_g?, thickness_mm?, method: oven|pot, temp_c, cold_start?,
 //  oven?: {model, mode, humidity} (Kitchen Table's OVENS),
 //  minutes | max_min}. With minutes, cooks that long; else until safe or max_min.
-// Doneness is sampled every 30 s.
+// Doneness (at the centre, and by depth: Piece.donenessProfile), surface temperature and the water
+// kept in the outer 2 mm are sampled every 30 s.
 import { text } from 'node:stream/consumers';
 import { World } from '../../../vendor/kitchen-table/js/sim/world.js';
 
@@ -18,7 +19,9 @@ const whole = () => p.grid.core >= 0;
 while (t < end && (s.minutes || !p.safe)) {
   W.tick(1); t++;
   if (p.safe && safeAt === null) safeAt = t / 60;
-  if (t % 30 === 0) timeline.push({ min: t / 60, coreT: whole() ? p.coreT() : null, doneness: whole() ? p.doneness() : 'collapsed', browning: p.skinMean(p.grid.brown) });
+  if (t % 30 === 0) timeline.push({ min: t / 60, coreT: whole() ? p.coreT() : null, surfaceT: p.surfaceT(),
+    doneness: whole() ? p.doneness() : 'collapsed', browning: p.skinMean(p.grid.brown),
+    profile: p.donenessProfile(), water_outer_2mm: p.waterKept(0.002).outer });
 }
 console.log(JSON.stringify({ minutes: t / 60, safe_at_min: safeAt, coreT: whole() ? p.coreT() : null, safe: p.def.safe ? p.safe : null,
   doneness: whole() ? p.doneness() : 'collapsed', yield: p.mass() / m0, grams: m0 * 1000, timeline }));

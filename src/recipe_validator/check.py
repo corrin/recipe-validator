@@ -28,6 +28,19 @@ def fmt(minutes: float | None) -> str:
     return "–" if minutes is None else f"{minutes:g} min"
 
 
+def outer(w: dict | None) -> str:
+    if not w:
+        return "–"
+    past = (
+        f"{w['past_pct']:.0f} % past it ({w['past_mm']:.1f} mm)"
+        if w["past_pct"] is not None
+        else "–"
+    )
+    water = f"{100 * w['water_outer']:.0f} %" if w["water_outer"] is not None else "–"
+    surface = f"{w['surface_c']:.0f} °C" if w["surface_c"] is not None else "–"
+    return f"{surface}, {past}, {water}"
+
+
 def report(file: str) -> str:
     row = next(
         r for line in (DATA / "index.jsonl").open() if (r := json.loads(line))["file"] == file
@@ -49,15 +62,17 @@ def report(file: str) -> str:
         "## When each ingredient is at its best (Kitchen Table)",
         "",
         "| Ingredient | Scenario | Target | Best from | Past it at | Recipe gives | "
-        "At recipe's longest time | Verdict |",
-        "|---|---|---|---|---|---|---|---|",
+        "At recipe's longest time | Verdict | When the centre is ready: surface, "
+        "past target, water left in outer 2 mm |",
+        "|---|---|---|---|---|---|---|---|---|",
     ]
     for r in cook(recipe):
         lo, hi = r["recipe_min"]
         out.append(
             f"| {r['ingredient']} | {r['scenario']} | {r['target']} "
             f"| {fmt(r['best_from'])} | {fmt(r['best_until'])} "
-            f"| {lo:g}–{hi:g} min | {r['at_recipe_time']} | {r['verdict']} |"
+            f"| {lo:g}–{hi:g} min | {r['at_recipe_time']} | {r['verdict']} "
+            f"| {outer(r['when_ready'])} |"
         )
 
     steps = schedule(recipe)
