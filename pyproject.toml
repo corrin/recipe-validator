@@ -3,6 +3,8 @@ name = "recipe-validator"
 version = "0.1.0"
 description = "Finds recipes that will not work as written, using trusted recipes, cooking simulation and a simulated cook"
 readme = "README.md"
+license = "GPL-3.0-or-later"
+license-files = ["LICENSE"]
 requires-python = ">=3.12"
 dependencies = [
     "openai>=3.67.0",

@@ -110,3 +110,8 @@ a 3D food simulator whose sourced parameter table pointed us to much of the food
 we use. We cite those original papers directly.
 
 Thank you.
+
+## Licence
+
+GNU General Public License v3.0 or later; see [LICENSE](LICENSE). Kitchen Table is a git
+submodule under its own terms, not part of this licence.
