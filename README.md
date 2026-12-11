@@ -60,5 +60,11 @@ Code that calls external services reads keys from the environment and never from
 | Anthropic API | parsing recipe steps; the simulated robot cook | `ANTHROPIC_API_KEY` |
 | USDA FoodData Central | water/fat/protein per ingredient → thermal properties | `FDC_API_KEY` |
 
-In Claude Code cloud sessions these come from the environment's network secrets, so no
-key needs to be set by hand.
+In Claude Code cloud sessions:
+
+- **USDA FoodData Central:** the key is a network secret, and the proxy adds the
+  `X-Api-Key` header to requests to `api.nal.usda.gov`. Code should still send the header
+  (any placeholder value, e.g. `FDC_API_KEY=proxy-injected`), because the proxy overwrites it.
+- **Anthropic:** network secrets can't be used for `api.anthropic.com`, so
+  `ANTHROPIC_API_KEY` has to be set as an environment variable in the environment's
+  settings.
