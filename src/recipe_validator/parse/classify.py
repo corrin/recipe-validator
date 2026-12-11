@@ -33,6 +33,7 @@ client = OpenAI(
         "QWEN_BASE_URL", "https://token-plan.ap-southeast-1.maas.aliyuncs.com/compatible-mode/v1"
     ),
     api_key=os.environ.get("DASHSCOPE_API_KEY", "proxy-injected"),  # cloud proxy adds the key
+    timeout=60,
 )
 PROMPT = (
     "Classify this recipe by the main way it is cooked and what it is. "
