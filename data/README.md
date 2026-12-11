@@ -1,31 +1,43 @@
 # Data
 
-| Path | What | Licence |
+The simulator is only as good as what it's calibrated against, so data comes in tiers,
+each trusted for different things.
+
+| Tier | Trusted for | Where |
 |---|---|---|
-| `recipes/wikibooks/recipes.jsonl` | 1,587 Wikibooks Cookbook recipes that apply heat and state times and temperatures | CC BY-SA 4.0, see its `ATTRIBUTION.md` |
-| `recipes/validation_set.json` | 25 hand-picked recipes from the above, each tagged with the simulator mechanism it exercises and, where we suspect one, a known or suspected flaw | same as source |
+| 1. Measured references | the physics: core temperature vs time, safe endpoints | to come: USDA FSIS charts, published heating tables |
+| 2. Tested, published recipes | calibration: what real tested methods achieve with real equipment | private repo `corrin/recipe-validator-data`; citations in `curated_index.json` |
+| 3. Community recipes (Wikibooks) | parser robustness; finding errors in unreviewed recipes | `recipes/wikibooks/` |
 
-The validation set is a smoke test: each simulator mechanism should get at least one
-recipe the model handles sensibly. `suspected_issue` entries are hypotheses to confirm
-with the simulator, not ground truth. The one exception is Cantonese Roast Duck's
-450 °F = 200 °C, which is plainly a conversion error.
+**Tier 3 is never used to set simulator parameters.** It's unreviewed, and it contains
+real errors, which makes it a good test of the flaw finder and a bad source of truth.
 
-## Record format (`recipes.jsonl`)
+## Tier 2: curated, tested recipes
 
-One JSON object per line: `id`, `title`, `url`, `category`, `servings`, `stated_time`,
-`ingredients` (list of strings), `steps` (ordered list), `notes`, `methods` (e.g. `bake`,
-`sear`), `temperatures` (temperature/heat phrases found in the steps), `license`.
+`categories.json` defines 15 categories, one per mechanism the simulator has to get
+right (poultry pieces, whole birds, steaks, braises, wrapped/layered, frying, breads,
+sugar work…), with a minimum of 12 recipes each and the inclusion rules.
 
-## Sources not yet included
+Recipe text is copyrighted, so it stays in the private data repo.
+`curated_index.json` (written by `scripts/collect_recipes.py`) lists only what we cite:
+title, publisher, authors, URL. Findings from the simulator are published here; the
+recipes themselves are not.
 
-- **USDA FSIS cooking-time and safe-temperature charts** (public domain): the best
-  reference data for checking core-temperature predictions. The FSIS site refuses
-  automated downloads, so these need saving by hand from fsis.usda.gov.
-- **USDA MyPlate Kitchen** (mostly public domain; check each recipe's source line,
-  because some come from partners with their own copyright): didn't respond to
-  automated requests.
-- **Project Gutenberg cookbooks** (public domain, e.g. Fannie Farmer, 1896): useful for
-  variety, but times and temperatures are vague ("moderate oven").
+## Tier 3: Wikibooks (CC BY-SA 4.0)
 
-Don't add recipes scraped from commercial sites. The list of ingredients isn't
-copyrightable in the US, but the method text usually is.
+| Path | What |
+|---|---|
+| `recipes/wikibooks/recipes.jsonl` | 1,587 Wikibooks Cookbook recipes that apply heat and state times and temperatures. See `ATTRIBUTION.md` |
+| `recipes/validation_set.json` | 25 of them, picked to cover each mechanism, with suspected flaws noted |
+
+`suspected_issue` entries are hypotheses for the simulator to confirm. The exception is
+Cantonese Roast Duck's 450 °F = 200 °C, which is plainly a conversion error.
+
+Record format: one JSON object per line: `id`, `title`, `url`, `category`, `servings`,
+`stated_time`, `ingredients`, `steps`, `notes`, `methods`, `temperatures`, `license`.
+
+## Sources not yet reachable
+
+The USDA (FSIS, MyPlate) and US military recipe sites (Armed Forces Recipe Service:
+1,600+ tested, public-domain recipes) refuse connections from cloud machines. They need
+downloading by hand.
