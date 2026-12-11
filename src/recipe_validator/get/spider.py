@@ -31,7 +31,11 @@ PUBLISHERS = [
 ]
 CONFIG = tomllib.loads((Path(__file__).parent / "categories.toml").read_text())
 CATEGORIES = {
-    name: (re.compile(c["match"]), re.compile(c["exclude"]) if c.get("exclude") else None)
+    # matches must start at a word boundary: "rice" shouldn't hit "thrice"
+    name: (
+        re.compile(rf"(?<![a-z])(?:{c['match']})"),
+        re.compile(c["exclude"]) if c.get("exclude") else None,
+    )
     for name, c in CONFIG["categories"].items()
 }
 

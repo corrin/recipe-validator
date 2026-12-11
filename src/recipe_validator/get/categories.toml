@@ -6,7 +6,7 @@
 minimum = 12
 
 [categories.casseroles]
-match = "casserole|gratin|hotpot|lasagn|moussaka|shepherds?-pie|cottage-pie|enchilada|baked-ziti|bake$"
+match = "casserole|gratin|hotpot|lasagn|moussaka|shepherds?-pie|cottage-pie|enchilada|baked-ziti|strata|bake$"
 exclude = "cake|cookie|bread"
 
 [categories.soups]
@@ -14,8 +14,8 @@ match = "soup|chowder|bisque|minestrone|broth|laksa|pho\\b|ramen"
 exclude = "dumpling"
 
 [categories.stews-braises]
-match = "stew|brais|ragu|goulash|tagine|bourguignon|pot-roast|short-ribs|osso-buco|coq-au-vin|chili"
-exclude = "dog"
+match = "stew|brais|ragu|goulash|tagine|bourguignon|pot-roast|short-ribs|osso-buco|coq-au-vin|chili\\b"
+exclude = "dog|fruit|crisp|fritter|flatbread|polenta|cake"
 
 [categories.curries]
 match = "curry|masala|korma|vindaloo|dal\\b|dhal|tikka|rendang|massaman|biryani"
@@ -31,10 +31,11 @@ exclude = "sauce|rub$|cheese"
 
 [categories.stir-fries]
 match = "stir-fr|fried-rice|lo-mein|chow-mein|pad-thai|kung-pao|teriyaki"
+exclude = "roast|pressure"
 
 [categories.pan-fried]
-match = "pan-seared|pan-fried|seared|saute|schnitzel|cutlet|steak"
-exclude = "salad|sandwich|sauce"
+match = "pan-seared|pan-fried|seared|saute|schnitzel|cutlet|steak|cheesesteak"
+exclude = "salad|sandwich|sauce|pizza"
 
 [categories.deep-fried]
 match = "deep-fr|fried-chicken|fritter|tempura|doughnut|donut|french-fries|chips$|falafel|churro|pakora|samosa"
@@ -48,35 +49,35 @@ match = "pasta|spaghetti|penne|linguine|fettuccine|macaroni|mac-and-cheese|carbo
 exclude = "salad|dough$|sauce$"
 
 [categories.rice-grains]
-match = "risotto|pilaf|pilau|paella|jollof|polenta|congee|rice"
-exclude = "pudding|salad|fried-rice|rice-krispie|paper"
+match = "risotto|pilaf|pilau|paella|jollof|jambalaya|polenta|congee|rice"
+exclude = "pudding|salad|fried-rice|rice-krispie|paper|bread|pie|cookie"
 
 [categories.eggs]
 match = "omelet|frittata|scrambled-egg|poached-egg|boiled-egg|fried-egg|shakshuka|eggs-benedict|egg"
-exclude = "eggplant|aubergine|nog|salad|roll"
+exclude = "eggplant|aubergine|nog|salad|roll|cake|bread|sandwich|pizza"
 
 [categories.fish-seafood]
-match = "salmon|cod\\b|fish|prawn|shrimp|scallop|mussel|tuna|halibut|trout|snapper|crab|lobster|squid"
-exclude = "sauce$|salad"
+match = "salmon|cod\\b|fish|prawn|shrimp|scallop|mussel|tuna|halibut|trout|snapper|crab|lobster|squid\\b"
+exclude = "sauce$|salad|cape-cod|scalloped"
 
 [categories.vegetables]
 match = "roast(ed)?-(potato|vegetable|carrot|pumpkin|squash|cauliflower|broccoli|brussels|beet|kumara|sweet-potato)|mashed|potatoes|cauliflower|broccoli|brussels|green-beans|mushrooms|eggplant|aubergine|zucchini|courgette"
-exclude = "salad|soup|cake|bread"
+exclude = "salad|soup|cake|bread|brownie|pizza"
 
 [categories.breads]
 match = "bread|loaf|focaccia|baguette|brioche|rolls$|bagel|pizza|sourdough|ciabatta|challah|naan|flatbread|scone"
 exclude = "banana|zucchini|pudding|crumb|stuffing|corn"
 
 [categories.cakes]
-match = "cake|banana-bread|zucchini-bread|cornbread|muffin|brownie|gingerbread|torte|sponge|lamington"
-exclude = "pancake|crab|fish|rice-cake|potato|cookie"
+match = "(cup|tea|fruit|short|coffee|sheet|bundt|pound|layer)?cakes?|banana-bread|zucchini-bread|cornbread|muffin|brownie|gingerbread|torte|sponge|lamington"
+exclude = "pancake|crab|fish|rice-cake|potato|cookie|biscuit|risotto"
 
 [categories.biscuits-cookies]
 match = "biscuit|cookie|shortbread|biscotti|anzac|macaron|ginger-nut|snickerdoodle|crackers"
 exclude = "dough-dip|ice-cream|cookie-cake|gravy"
 
 [categories.slices-bars]
-match = "-slice\\b|^slice|-bars?\\b|blondie|flapjack|traybake|rocky-road|lemon-bars"
+match = "slices?\\b|bars?\\b|blondie|flapjack|traybake|rocky-road"
 exclude = "pizza|bacon|apple-slices"
 
 [categories.pastry-tarts]
@@ -88,5 +89,5 @@ match = "pudding|custard|creme-brulee|panna-cotta|crumble|cobbler|souffle|pavlov
 exclude = "yorkshire|black-pudding|chia"
 
 [categories.sauces-preserves]
-match = "caramel|jam$|-jam|chutney|marmalade|gravy|sauce|toffee|fudge|curd|hollandaise|bechamel|relish|ketchup"
+match = "caramel|jam\\b|chutney|marmalade|gravy|sauce|toffee|fudge|curd|hollandaise|bechamel|relish|ketchup|applesauce"
 exclude = "with|in-|cake|cookie|pudding|brownie"
