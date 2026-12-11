@@ -19,7 +19,8 @@ right (poultry pieces, whole birds, steaks, braises, wrapped/layered, frying, br
 sugar work…), with a minimum of 12 recipes each and the inclusion rules.
 
 Recipe text is copyrighted, so it stays in the private data repo.
-`curated_index.json` (written by `scripts/collect_recipes.py`) lists only what we cite:
+`scripts/harvest.py` finds and selects recipes (see `docs/PRIOR_ART.md` for what it
+reuses); `curated_index.json` lists only what we cite:
 title, publisher, authors, URL. Findings from the simulator are published here; the
 recipes themselves are not.
 

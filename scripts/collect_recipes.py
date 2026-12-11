@@ -8,8 +8,9 @@ Output: <data-repo>/recipes/<category>/<slug>.json (full recipe, private)
 The recipe text is copyrighted, so it only ever goes into the private repo. This
 public repo holds what we cite and what we conclude.
 
-Fetching is deliberately polite: it obeys robots.txt, waits between requests to the
-same host, identifies itself honestly, and skips pages it already has.
+Use this for recipes you pick by hand; scripts/harvest.py finds and picks them
+automatically. Fetching obeys robots.txt, waits between requests to the same host,
+identifies itself honestly, and skips pages it already has.
 
 Run from the repo root:
     uv run python scripts/collect_recipes.py --data-repo ../recipe-validator-data
@@ -23,7 +24,6 @@ import gzip
 import json
 import re
 import sys
-import time
 import urllib.error
 import urllib.request
 import urllib.robotparser
@@ -31,14 +31,10 @@ from pathlib import Path
 from urllib.parse import urlparse
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "src"))
-from recipe_validator.sources.jsonld import extract_recipe  # noqa: E402
+from recipe_validator.sources.extract import extract  # noqa: E402
+from recipe_validator.sources.fetch import PoliteFetcher  # noqa: E402
 
 REPO = Path(__file__).resolve().parent.parent
-USER_AGENT = "recipe-validator/0.1 (research; +https://github.com/corrin/recipe-validator)"
-DELAY_S = 5.0
-
-_robots: dict[str, urllib.robotparser.RobotFileParser] = {}
-_last_hit: dict[str, float] = {}
 
 
 def slug_for(url: str) -> str:
@@ -46,33 +42,6 @@ def slug_for(url: str) -> str:
     host = p.netloc.removeprefix("www.").split(".")[0]
     path = re.sub(r"[^a-z0-9]+", "-", p.path.lower()).strip("-")[-80:]
     return f"{host}__{path}"
-
-
-def allowed(url: str) -> bool:
-    host = urlparse(url).netloc
-    if host not in _robots:
-        rp = urllib.robotparser.RobotFileParser(f"https://{host}/robots.txt")
-        try:
-            rp.read()
-        except (urllib.error.URLError, OSError):
-            rp = None  # robots.txt unreachable: be conservative and skip the host
-        _robots[host] = rp
-    rp = _robots[host]
-    return bool(rp and rp.can_fetch(USER_AGENT, url))
-
-
-def fetch(url: str) -> str:
-    host = urlparse(url).netloc
-    wait = DELAY_S - (time.monotonic() - _last_hit.get(host, 0.0))
-    if wait > 0:
-        time.sleep(wait)
-    req = urllib.request.Request(url, headers={"User-Agent": USER_AGENT})
-    try:
-        with urllib.request.urlopen(req, timeout=60) as resp:
-            charset = resp.headers.get_content_charset() or "utf-8"
-            return resp.read().decode(charset, errors="replace")
-    finally:
-        _last_hit[host] = time.monotonic()
 
 
 def read_sources(path: Path, known: set[str]) -> list[tuple[str, str, str]]:
@@ -100,6 +69,7 @@ def main() -> None:
     known = {c["id"] for c in categories["categories"]}
     sources = read_sources(args.data_repo / "sources.tsv", known)
 
+    fetcher = PoliteFetcher()
     failures = []
     for category, url, why in sources:
         slug = slug_for(url)
@@ -107,17 +77,17 @@ def main() -> None:
         raw = args.data_repo / "raw" / f"{slug}.html.gz"
         if out.exists() and not args.refetch:
             continue
-        if not allowed(url):
-            failures.append((url, "disallowed by robots.txt (or robots.txt unreachable)"))
-            continue
         try:
-            html = fetch(url)
+            html = fetcher.get(url)
+        except PermissionError as e:
+            failures.append((url, str(e)))
+            continue
         except (urllib.error.URLError, OSError) as e:
             failures.append((url, f"fetch failed: {e}"))
             continue
-        recipe = extract_recipe(html)
+        recipe = extract(html, url)
         if not recipe:
-            failures.append((url, "no schema.org Recipe found"))
+            failures.append((url, "no recipe found on page"))
             continue
         raw.parent.mkdir(parents=True, exist_ok=True)
         raw.write_bytes(gzip.compress(html.encode("utf-8")))
