@@ -17,8 +17,10 @@ import sys
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
-from openai import OpenAI, OpenAIError
+from openai import OpenAIError
 from recipe_scrapers import scrape_html
+
+from recipe_validator.parse.qwen import client
 
 DISH_TYPES = [
     *("casseroles", "soups", "stews-braises", "curries", "roasts", "grills-barbecue"),
@@ -28,13 +30,6 @@ DISH_TYPES = [
 ]
 MINIMUM = 12
 MODEL = os.environ.get("QWEN_MODEL", "qwen3.8-flash")
-client = OpenAI(
-    base_url=os.environ.get(
-        "QWEN_BASE_URL", "https://token-plan.ap-southeast-1.maas.aliyuncs.com/compatible-mode/v1"
-    ),
-    api_key=os.environ.get("DASHSCOPE_API_KEY", "proxy-injected"),  # cloud proxy adds the key
-    timeout=60,
-)
 PROMPT = (
     "Classify this recipe by the main way it is cooked and what it is. "
     f"Choose exactly one dish type from: {', '.join(DISH_TYPES)}. "

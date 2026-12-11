@@ -29,10 +29,20 @@ Each stage is a separate module under `src/recipe_validator/`, run on its own:
 | Stage | Module | Built on | Status |
 |---|---|---|---|
 | 1. Get trusted recipes | `get/` | [Scrapy](https://scrapy.org) | done: corpus in the private data repo |
-| 2. Parse recipes | `parse/` | [recipe-scrapers](https://github.com/hhursev/recipe-scrapers), Qwen, [ingredient-parser](https://github.com/strangetom/ingredient-parser), [quantulum3](https://github.com/nielstron/quantulum3) | dish types (`parse/classify.py`); rest not started |
-| 3. Simulate the food cooking | `cook/` | [Kitchen Table](https://github.com/Bytesizedinfo/kitchen-table) (Node) | runs scenarios (`cook/kt.mjs`) |
-| 4. Simulate the cook and timing | `kitchen/` | [SimPy](https://simpy.readthedocs.io), EPIC-KITCHENS / Ego4D action durations | not started |
-| 5. Check quantities and ratios | `taste/` | ingredient-parser, [Pint](https://pint.readthedocs.io), USDA FoodData Central | not started |
+| 2. Parse recipes | `parse/` | [recipe-scrapers](https://github.com/hhursev/recipe-scrapers), Qwen, [ingredient-parser](https://github.com/strangetom/ingredient-parser), [quantulum3](https://github.com/nielstron/quantulum3) | dish types (`parse/classify.py`); ingredients and steps (`parse/recipe.py`) |
+| 3. Simulate the food cooking | `cook/` | [Kitchen Table](https://github.com/Bytesizedinfo/kitchen-table) (Node) | best-time window per ingredient and oven scenario (`cook/simulate.py`) |
+| 4. Simulate the cook and timing | `kitchen/` | [SimPy](https://simpy.readthedocs.io), EPIC-KITCHENS / Ego4D action durations | one-cook timeline (`kitchen/schedule.py`); durations still estimated by Qwen |
+| 5. Check quantities and ratios | `taste/` | USDA FoodData Central | nutrition and energy density per serving (`taste/nutrition.py`) |
+
+### One recipe, end to end
+
+```bash
+uv run python -m recipe_validator.check pages/fish-seafood/<page>.html.gz
+```
+
+Prints the parsed recipe, when each ingredient is at its best in a preheated, cold and
+steam oven, a one-cook timeline, and nutrition per serving. Every Qwen, USDA and Kitchen
+Table answer is cached in the data repo (`cache/`), so a rerun costs nothing.
 
 ### Stage 1: getting recipes
 
