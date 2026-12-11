@@ -12,10 +12,13 @@ What it checks:
    past a simulated robot cook. That catches unclear instructions ("cook until done": done
    how?) and impossible timing ("mince two cloves of garlic while the onions soften for
    45 seconds" when mincing takes about 60).
+3. **Are the quantities right?** Each ratio (salt, liquid, flour to fat to sugar) is
+   compared with what trusted recipes of the same dish type use.
 
-The simulator is calibrated on a corpus of training recipes. The aim is to stay at the
-lowest fidelity that still catches real failures, not to build a physics engine. See
-[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+Each checker learns what normal looks like from known-good recipes by publishers that test
+them, then compares a new recipe against that.
+
+Every step stands on existing tools and datasets; see [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
 A later version will suggest fixes too: reordering steps, adjusting times and heat.
 
@@ -25,12 +28,11 @@ Each stage is a separate module under `src/recipe_validator/`, run on its own:
 
 | Stage | Module | Built on | Status |
 |---|---|---|---|
-| 1. Get trusted recipes | `get/` | [Scrapy](https://scrapy.org) | spider ready; categories in `get/categories.toml` |
-| 2. Parse recipes | `parse/` | [recipe-scrapers](https://github.com/hhursev/recipe-scrapers), [ingredient-parser](https://github.com/strangetom/ingredient-parser) | not started |
-| 3. Simulate the food cooking | `cook/` | numpy | 1D heat model (`cook/thermal.py`) |
-| 4. Simulate the cook and timing | `kitchen/` | not chosen yet | not started |
-
-We write as little code as possible: if a maintained library does the job, we use it.
+| 1. Get trusted recipes | `get/` | [Scrapy](https://scrapy.org) | done: corpus in the private data repo |
+| 2. Parse recipes | `parse/` | Claude Opus, [ingredient-parser](https://github.com/strangetom/ingredient-parser), [quantulum3](https://github.com/nielstron/quantulum3) | not started |
+| 3. Simulate the food cooking | `cook/` | [Kitchen Table](https://github.com/Bytesizedinfo/kitchen-table) (Node) | runs scenarios (`cook/kt.mjs`) |
+| 4. Simulate the cook and timing | `kitchen/` | [SimPy](https://simpy.readthedocs.io), EPIC-KITCHENS / Ego4D action durations | not started |
+| 5. Check quantities and ratios | `taste/` | ingredient-parser, [Pint](https://pint.readthedocs.io), USDA FoodData Central | not started |
 
 ### Stage 1: getting recipes
 
@@ -38,24 +40,23 @@ Recipes come only from publishers that document a testing process (test kitchens
 tester panels), sorted into dish types (casseroles, soups, curries, cakes, biscuits…),
 at least 12 of each. Recipe text is copyrighted, so pages are saved to a separate
 private data repo; this repo publishes only code and findings.
+See [Acknowledgements](#acknowledgements) for the publishers.
 
 ```bash
-uv run scrapy runspider src/recipe_validator/get/spider.py -a data_dir=../recipe-validator-data -o ../recipe-validator-data/index.jsonl
+uv run scrapy runspider src/recipe_validator/get/spider.py -a data_dir=../recipe-validator-data
 ```
 
 ## Example
 
-```python
-from recipe_validator.cook.thermal import BACON, CHICKEN_THIGH, Layer, oven, simulate
-
-bare = simulate([Layer(CHICKEN_THIGH, 25)], oven(200))
-wrapped = simulate([Layer(BACON, 4), Layer(CHICKEN_THIGH, 25), Layer(BACON, 4)], oven(200))
-print(f"bare: {bare.minutes:.0f} min, bacon-wrapped: {wrapped.minutes:.0f} min to 74 °C")
+```bash
+git submodule update --init   # Kitchen Table, in vendor/
+echo '{"food": "chicken", "method": "oven", "temp_c": 220}' | node src/recipe_validator/cook/kt.mjs
+# {"minutes":…, "coreT":73.9, "safe":true, "doneness":"cooked, juicy", "yield":…}
 ```
 
 ## Development
 
-Requires Python 3.12+ and [uv](https://docs.astral.sh/uv/).
+Requires Python 3.12+, [uv](https://docs.astral.sh/uv/) and Node.
 
 ```bash
 uv sync
@@ -86,3 +87,23 @@ In Claude Code cloud sessions:
 - **Anthropic:** network secrets can't be used for `api.anthropic.com`, so
   `ANTHROPIC_API_KEY` has to be set as an environment variable in the environment's
   settings.
+
+## Acknowledgements
+
+This project stands on the work of recipe writers and test kitchens who develop recipes,
+test them and publish them for free. We validate their recipes; we don't republish them.
+Every finding about a recipe names its publisher and links to the original.
+
+- [RecipeTin Eats](https://www.recipetineats.com) (Nagi Maehashi)
+- [The Australian Women's Weekly](https://www.womensweeklyfood.com.au)
+- [King Arthur Baking](https://www.kingarthurbaking.com)
+- [Leite's Culinaria](https://leitesculinaria.com) (David Leite)
+- [Taste of Home](https://www.tasteofhome.com)
+- [BBC Good Food](https://www.bbcgoodfood.com)
+- [Good Housekeeping](https://www.goodhousekeeping.com)
+
+The food simulator also owes a lot to [Kitchen Table](https://github.com/Bytesizedinfo/kitchen-table),
+a 3D food simulator whose sourced parameter table pointed us to much of the food science
+we use. We cite those original papers directly.
+
+Thank you.
