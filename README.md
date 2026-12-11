@@ -21,9 +21,13 @@ A later version will suggest fixes too: reordering steps, adjusting times and he
 
 ## Status
 
-Early. Done so far: the 1D heat-transfer core (`src/recipe_validator/thermal.py`) and its
-tests. Not built yet: recipe parsing, the step/task-time model, the robot check and
-calibration.
+Early. Done so far:
+
+- the 1D heat-transfer core (`src/recipe_validator/thermal.py`) and its tests
+- a training corpus of 1,587 CC BY-SA recipes, plus a 25-recipe validation set
+  (see [data/README.md](data/README.md))
+
+Not built yet: recipe parsing, the step/task-time model, the robot check and calibration.
 
 ## Example
 

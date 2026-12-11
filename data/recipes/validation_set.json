@@ -1,0 +1,155 @@
+[
+  {
+    "id": "wikibooks/recipe_00_005",
+    "title": "40 Cloves in a Roast Chicken",
+    "url": "https://en.wikibooks.org/wiki/Cookbook:40_Cloves_in_a_Roast_Chicken",
+    "exercises": "core temperature (whole bird)",
+    "suspected_issue": "Whole chicken roasted 45 min at 375°F/190°C; whole birds usually need 75+ min. Suspected undercook."
+  },
+  {
+    "id": "wikibooks/recipe_04_107",
+    "title": "Country Roast Chicken",
+    "url": "https://en.wikibooks.org/wiki/Cookbook:Country_Roast_Chicken",
+    "exercises": "core temperature (whole bird), carry-over during rest"
+  },
+  {
+    "id": "wikibooks/recipe_14_161",
+    "title": "Roast Turkey with Stuffing",
+    "url": "https://en.wikibooks.org/wiki/Cookbook:Roast_Turkey_with_Stuffing",
+    "exercises": "core temperature (large roast + stuffing)",
+    "suspected_issue": "Turkey taken to 185°F; breast will likely be dry well before the thigh/stuffing reach temperature."
+  },
+  {
+    "id": "wikibooks/recipe_14_150",
+    "title": "Roast Beef",
+    "url": "https://en.wikibooks.org/wiki/Cookbook:Roast_Beef",
+    "exercises": "core temperature by weight (minutes per pound)"
+  },
+  {
+    "id": "wikibooks/recipe_04_152",
+    "title": "Crown Roast of Lamb",
+    "url": "https://en.wikibooks.org/wiki/Cookbook:Crown_Roast_of_Lamb",
+    "exercises": "core temperature with stated internal target (145°F)"
+  },
+  {
+    "id": "wikibooks/recipe_02_142",
+    "title": "Cantonese Roast Duck",
+    "url": "https://en.wikibooks.org/wiki/Cookbook:Cantonese_Roast_Duck",
+    "exercises": "multi-stage roast, glaze burning",
+    "suspected_issue": "Converts 450°F as 200°C; 450°F is 232°C. Known conversion error."
+  },
+  {
+    "id": "wikibooks/recipe_00_184",
+    "title": "Bacon-Wrapped Scallops",
+    "url": "https://en.wikibooks.org/wiki/Cookbook:Bacon-Wrapped_Scallops",
+    "exercises": "bacon layer, deep fry"
+  },
+  {
+    "id": "wikibooks/recipe_12_157",
+    "title": "Pan-Seared Pork Chops",
+    "url": "https://en.wikibooks.org/wiki/Cookbook:Pan-Seared_Pork_Chops",
+    "exercises": "pan sear + oven finish, browning"
+  },
+  {
+    "id": "wikibooks/recipe_01_121",
+    "title": "Beef Tenderloin Steak",
+    "url": "https://en.wikibooks.org/wiki/Cookbook:Beef_Tenderloin_Steak",
+    "exercises": "broil both sides, thin cut"
+  },
+  {
+    "id": "wikibooks/recipe_03_100",
+    "title": "Chicken-fried Steak",
+    "url": "https://en.wikibooks.org/wiki/Cookbook:Chicken-fried_Steak",
+    "exercises": "shallow fry, crumb crust browning"
+  },
+  {
+    "id": "wikibooks/recipe_06_141",
+    "title": "Gambas al Ajillo (Garlic Shrimp)",
+    "url": "https://en.wikibooks.org/wiki/Cookbook:Gambas_al_Ajillo_(Garlic_Shrimp)",
+    "exercises": "garlic burn risk, high-heat saute"
+  },
+  {
+    "id": "wikibooks/recipe_01_166",
+    "title": "Black Bean Chili",
+    "url": "https://en.wikibooks.org/wiki/Cookbook:Black_Bean_Chili",
+    "exercises": "spices and garlic at medium-high heat"
+  },
+  {
+    "id": "wikibooks/recipe_02_019",
+    "title": "Braised Beef Short Ribs",
+    "url": "https://en.wikibooks.org/wiki/Cookbook:Braised_Beef_Short_Ribs",
+    "exercises": "sear in batches (crowded pan), long braise"
+  },
+  {
+    "id": "wikibooks/recipe_04_027",
+    "title": "Classic Pot Roast",
+    "url": "https://en.wikibooks.org/wiki/Cookbook:Classic_Pot_Roast",
+    "exercises": "low-temperature long roast (collagen)"
+  },
+  {
+    "id": "wikibooks/recipe_08_019",
+    "title": "Hongshao Rou (Red Braised Pork Belly)",
+    "url": "https://en.wikibooks.org/wiki/Cookbook:Hongshao_Rou_(Red_Braised_Pork_Belly)",
+    "exercises": "covered simmer, sugar scorching at pan base"
+  },
+  {
+    "id": "wikibooks/recipe_04_145",
+    "title": "Crispy Salmon",
+    "url": "https://en.wikibooks.org/wiki/Cookbook:Crispy_Salmon",
+    "exercises": "fish, gentle oven, deliberate underdone + carry-over"
+  },
+  {
+    "id": "wikibooks/recipe_06_025",
+    "title": "Fish and Chips",
+    "url": "https://en.wikibooks.org/wiki/Cookbook:Fish_and_Chips",
+    "exercises": "deep fry: batter browning vs. fish core"
+  },
+  {
+    "id": "wikibooks/recipe_06_000",
+    "title": "Fast Food French Fries",
+    "url": "https://en.wikibooks.org/wiki/Cookbook:Fast_Food_French_Fries",
+    "exercises": "deep fry at 375°F, thin chips"
+  },
+  {
+    "id": "wikibooks/recipe_04_144",
+    "title": "Crispy Roast Potatoes",
+    "url": "https://en.wikibooks.org/wiki/Cookbook:Crispy_Roast_Potatoes",
+    "exercises": "surface drying before high-heat roast"
+  },
+  {
+    "id": "wikibooks/recipe_01_023",
+    "title": "Banana Bread with Walnuts",
+    "url": "https://en.wikibooks.org/wiki/Cookbook:Banana_Bread_with_Walnuts",
+    "exercises": "baking: loaf core temperature, sugar-topped crust"
+  },
+  {
+    "id": "wikibooks/recipe_03_041",
+    "title": "Chewy Ginger Cookies",
+    "url": "https://en.wikibooks.org/wiki/Cookbook:Chewy_Ginger_Cookies",
+    "exercises": "baking: thin cookies, timing-sensitive"
+  },
+  {
+    "id": "wikibooks/recipe_16_176",
+    "title": "Steamed Rice",
+    "url": "https://en.wikibooks.org/wiki/Cookbook:Steamed_Rice",
+    "exercises": "rice: absorption and starch gelatinisation"
+  },
+  {
+    "id": "wikibooks/recipe_06_083",
+    "title": "Fried Eggs",
+    "url": "https://en.wikibooks.org/wiki/Cookbook:Fried_Eggs",
+    "exercises": "eggs: seconds-scale protein setting"
+  },
+  {
+    "id": "wikibooks/recipe_00_191",
+    "title": "Baked Brunch Omelet",
+    "url": "https://en.wikibooks.org/wiki/Cookbook:Baked_Brunch_Omelet",
+    "exercises": "water bath bake, egg set"
+  },
+  {
+    "id": "wikibooks/recipe_06_155",
+    "title": "Garlic Bread",
+    "url": "https://en.wikibooks.org/wiki/Cookbook:Garlic_Bread",
+    "exercises": "foil-wrapped bake (steaming, no browning)"
+  }
+]
