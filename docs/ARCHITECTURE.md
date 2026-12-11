@@ -54,7 +54,8 @@ CaT-Bench (step order), ARA (action graphs), the r-FG corpus.
 simulator with sourced parameters (git submodule in `vendor/`, run headless under Node by
 `cook/kt.mjs`). Ground truth: USDA FSIS time-at-temperature tables for safety, Douglas
 Baldwin's sous-vide heating tables for validation. Kitchen Table's foods come in fixed
-sizes; recipes give sizes, so that is the first gap to close.
+sizes; `kt.mjs` stretches a food's shape to the recipe's thickness, which sets most of the
+cooking time. Next: weight and length, from what parse/ reads off the recipe.
 
 **`kitchen/`**: SimPy keeps the clock, with the cook's hands, burners and oven as
 resources. Action durations come from EPIC-KITCHENS-100 and Ego4D Goal-Step;
