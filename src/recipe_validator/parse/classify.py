@@ -1,10 +1,10 @@
 """Give each trusted recipe its dish type, using Qwen, and report coverage.
 
 recipe-scrapers reads the page; Qwen (Alibaba Model Studio's OpenAI-compatible API)
-picks the dish type from the title and ingredients. Results go to
-<data_dir>/dish_types.jsonl; recipes already there are skipped, so a rerun only fills
-gaps. Every dish type needs at least MINIMUM recipes so the checkers see every style of
-cooking; the report flags any that fall short.
+picks the dish type from the title and the publisher's own tags. This is only a rough
+check that the corpus covers many styles of cooking, so it uses a cheap model. Answers
+are kept in <data_dir>/parse.sqlite, so no recipe is sent twice. The report flags any
+dish type with fewer than MINIMUM recipes.
 
     uv run python -m recipe_validator.parse.classify ../recipe-validator-data
 """
@@ -12,8 +12,8 @@ cooking; the report flags any that fall short.
 import gzip
 import json
 import os
+import sqlite3
 import sys
-from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
@@ -41,6 +41,17 @@ PROMPT = (
 )
 
 
+def tags(recipe) -> str:
+    """The publisher's own category and keyword tags, which usually settle the dish type."""
+    found = []
+    for field in (recipe.category, recipe.keywords, recipe.ingredients):
+        try:
+            found.append(str(field()))
+        except Exception:  # recipe-scrapers raises when a page lacks the field
+            pass
+    return "\n".join(found)
+
+
 def classify(row: dict, data_dir: Path) -> dict:
     html = gzip.decompress((data_dir / row["file"]).read_bytes()).decode()
     recipe = scrape_html(html, org_url=row["url"], supported_only=False)
@@ -49,7 +60,7 @@ def classify(row: dict, data_dir: Path) -> dict:
         response_format={"type": "json_object"},
         messages=[
             {"role": "system", "content": PROMPT},
-            {"role": "user", "content": f"{recipe.title()}\n" + "\n".join(recipe.ingredients())},
+            {"role": "user", "content": f"{recipe.title()}\n{tags(recipe)}"},
         ],
     )
     dish_type = json.loads(reply.choices[0].message.content).get("dish_type")
@@ -57,18 +68,21 @@ def classify(row: dict, data_dir: Path) -> dict:
 
 
 def main(data_dir: Path) -> None:
-    out = data_dir / "dish_types.jsonl"
-    done = {json.loads(line)["url"] for line in out.open()} if out.exists() else set()
+    # One Qwen call per recipe, ever: answers are stored as they arrive and never re-asked.
+    db = sqlite3.connect(data_dir / "parse.sqlite")
+    db.execute("CREATE TABLE IF NOT EXISTS dish_types (url TEXT PRIMARY KEY, dish_type, model)")
+    done = {url for (url,) in db.execute("SELECT url FROM dish_types")}
     rows = [json.loads(line) for line in (data_dir / "index.jsonl").open()]
     todo = [r for r in rows if r["url"] not in done]
-    with out.open("a") as f, ThreadPoolExecutor(8) as pool:
+    with ThreadPoolExecutor(8) as pool:
         for result in pool.map(lambda r: classify(r, data_dir), todo):
-            f.write(json.dumps(result) + "\n")
+            db.execute("INSERT INTO dish_types VALUES (?, ?, ?)", (*result.values(), MODEL))
+            db.commit()
     print(f"classified {len(todo)} recipes with {MODEL}")
-    counts = Counter(json.loads(line)["dish_type"] for line in out.open())
+    counts = dict(db.execute("SELECT dish_type, count(*) FROM dish_types GROUP BY dish_type"))
     for dish_type in DISH_TYPES:
-        short = "  <- below minimum" if counts[dish_type] < MINIMUM else ""
-        print(f"{dish_type:20} {counts[dish_type]:5}{short}")
+        short = "  <- below minimum" if counts.get(dish_type, 0) < MINIMUM else ""
+        print(f"{dish_type:20} {counts.get(dish_type, 0):5}{short}")
 
 
 if __name__ == "__main__":
