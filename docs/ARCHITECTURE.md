@@ -53,8 +53,10 @@ CaT-Bench (step order), ARA (action graphs), the r-FG corpus.
 **`cook/`**: [Kitchen Table](https://github.com/Bytesizedinfo/kitchen-table), a 3D food
 simulator with sourced parameters (git submodule in `vendor/`, run headless under Node by
 `cook/kt.mjs`). Ground truth: USDA FSIS time-at-temperature tables for safety, Douglas
-Baldwin's sous-vide heating tables for validation. Our fork adds an oven (preheated or
-cold, fan, steam) and foods at the recipe's weight and thickness; `kt.mjs` only drives it.
+Baldwin's sous-vide heating tables for validation. Our fork adds ovens (preheated or
+cold, fan, any steam level, with condensation onto cold food; profiles for a Bosch HBA63S451A
+and an Anova Precision Oven 2.0), a Miele KM 7678 FL induction hob, and foods at the recipe's
+weight and thickness; `kt.mjs` only drives it.
 
 **`kitchen/`**: SimPy keeps the clock, with the cook's hands, burners and oven as
 resources. Action durations come from EPIC-KITCHENS-100 and Ego4D Goal-Step;

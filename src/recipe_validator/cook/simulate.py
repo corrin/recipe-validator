@@ -14,10 +14,17 @@ from recipe_validator.cache import cache
 
 KT = Path(__file__).with_name("kt.mjs")
 REPO = Path(__file__).parents[3]
+# The user's own ovens (Kitchen Table's OVENS); the oven runs at the recipe's temperature.
+BOSCH = {"model": "bosch_hba63s451a"}
+APO = {"model": "anova_apo2"}
 SCENARIOS = {
-    "preheated oven": {"method": "oven"},
-    "cold oven": {"method": "oven", "cold_start": True},
-    "100% steam oven": {"method": "oven", "steam": True},
+    "Bosch, 3D hot air, preheated": {"oven": BOSCH | {"mode": "hotair_3d"}},
+    "Bosch, conventional, cold start": {
+        "oven": BOSCH | {"mode": "conventional"},
+        "cold_start": True,
+    },
+    "APO, convection, preheated": {"oven": APO | {"mode": "convection"}},
+    "APO, convection, 100% steam": {"oven": APO | {"mode": "convection", "humidity": 1}},
 }
 # Kitchen Table's doneness labels (Piece.doneness), from least to most cooked.
 LADDERS = {
@@ -36,8 +43,24 @@ LADDERS = {
 }
 
 
-@cache.memoize(tag="kt")
+def kt_version() -> str:
+    """The Kitchen Table commit, so a physics change is never answered from the cache."""
+    out = subprocess.run(
+        ["git", "-C", "vendor/kitchen-table", "rev-parse", "HEAD"],
+        capture_output=True,
+        text=True,
+        check=True,
+        cwd=REPO,
+    )
+    return out.stdout.strip()
+
+
 def run(scenario: str) -> dict:
+    return _run(scenario, kt_version())
+
+
+@cache.memoize(tag="kt")
+def _run(scenario: str, version: str) -> dict:
     out = subprocess.run(
         ["node", KT], input=scenario, capture_output=True, text=True, check=True, cwd=REPO
     )
@@ -85,6 +108,7 @@ def cook(recipe: dict) -> list[dict]:
         hi = sum(s.get("wait_max_min") or s["wait_min"] for s in steps)
         for label, how in SCENARIOS.items():
             scenario = how | {
+                "method": "oven",
                 "food": food["sim_food"],
                 "temp_c": steps[0]["temp_c"],
                 "minutes": max(2 * hi, hi + 15),

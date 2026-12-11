@@ -40,8 +40,9 @@ Each stage is a separate module under `src/recipe_validator/`, run on its own:
 uv run python -m recipe_validator.check pages/fish-seafood/<page>.html.gz
 ```
 
-Prints the parsed recipe, when each ingredient is at its best in a preheated, cold and
-steam oven, a one-cook timeline, and nutrition per serving. Every Qwen, USDA and Kitchen
+Prints the parsed recipe, when each ingredient is at its best in each of our ovens (Bosch
+HBA63S451A: 3D hot air preheated, conventional from cold; Anova Precision Oven 2.0:
+convection, dry and 100 % steam), a one-cook timeline, and nutrition per serving. Every Qwen, USDA and Kitchen
 Table answer is cached in the data repo (`cache/`), so a rerun costs nothing.
 
 ### Stage 1: getting recipes

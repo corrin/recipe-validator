@@ -1,5 +1,6 @@
 // One cooking scenario on Kitchen Table (vendor/kitchen-table): JSON in on stdin, JSON out.
-// {food, mass_g?, thickness_mm?, method: oven|pot, temp_c, cold_start?, fan?, steam?,
+// {food, mass_g?, thickness_mm?, method: oven|pot, temp_c, cold_start?,
+//  oven?: {model, mode, humidity} (Kitchen Table's OVENS),
 //  minutes | max_min}. With minutes, cooks that long; else until safe or max_min.
 // Doneness is sampled every 30 s.
 import { text } from 'node:stream/consumers';
@@ -10,7 +11,7 @@ const W = new World();
 const p = W.add(s.food, { mass: (s.mass_g ?? 0) / 1000, thickness: (s.thickness_mm ?? 0) / 1000 });
 const m0 = p.mass();
 if (s.method === 'pot') { W.pot.hold = s.temp_c; W.place(p, 'pot'); }
-else { W.oven.start(s.temp_c, { preheated: !s.cold_start, fan: !!s.fan, steam: !!s.steam }); W.place(p, 'oven'); }
+else { W.oven.start(s.temp_c, { ...s.oven, preheated: !s.cold_start }); W.place(p, 'oven'); }
 const end = (s.minutes ?? s.max_min ?? 120) * 60, timeline = [];
 let t = 0, safeAt = null;
 const whole = () => p.grid.core >= 0;
