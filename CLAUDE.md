@@ -21,7 +21,9 @@ before changing the simulator's scope or fidelity.
 - Physical constants come from literature; any parameter meant to be calibrated says so
   in a comment.
 - Kitchen Table (github.com/Bytesizedinfo/kitchen-table) has no licence; we treat that as
-  an oversight and build on it.
+  an oversight and build on it. Food and appliance physics goes in our fork,
+  `corrin/kitchen-table` (the `vendor/` submodule), and upstream as pull requests; this repo
+  only drives it.
 - API keys (`ANTHROPIC_API_KEY`, `DASHSCOPE_API_KEY`, `FDC_API_KEY`) come from the
   environment, never the repo.
 - Recipe pages live in the private repo `corrin/recipe-validator-data`, never in this

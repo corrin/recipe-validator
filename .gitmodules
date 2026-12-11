@@ -1,3 +1,4 @@
 [submodule "vendor/kitchen-table"]
 	path = vendor/kitchen-table
-	url = https://github.com/Bytesizedinfo/kitchen-table
+	url = https://github.com/corrin/kitchen-table
+	branch = oven-and-food-sizes

@@ -53,9 +53,8 @@ CaT-Bench (step order), ARA (action graphs), the r-FG corpus.
 **`cook/`**: [Kitchen Table](https://github.com/Bytesizedinfo/kitchen-table), a 3D food
 simulator with sourced parameters (git submodule in `vendor/`, run headless under Node by
 `cook/kt.mjs`). Ground truth: USDA FSIS time-at-temperature tables for safety, Douglas
-Baldwin's sous-vide heating tables for validation. Kitchen Table's foods come in fixed
-sizes; `kt.mjs` stretches a food's shape to the recipe's thickness, which sets most of the
-cooking time. Next: weight and length, from what parse/ reads off the recipe.
+Baldwin's sous-vide heating tables for validation. Our fork adds an oven (preheated or
+cold, fan, steam) and foods at the recipe's weight and thickness; `kt.mjs` only drives it.
 
 **`kitchen/`**: SimPy keeps the clock, with the cook's hands, burners and oven as
 resources. Action durations come from EPIC-KITCHENS-100 and Ego4D Goal-Step;

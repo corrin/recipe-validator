@@ -17,7 +17,7 @@ REPO = Path(__file__).parents[3]
 SCENARIOS = {
     "preheated oven": {"method": "oven"},
     "cold oven": {"method": "oven", "cold_start": True},
-    "100% steam oven": {"method": "steam"},
+    "100% steam oven": {"method": "oven", "steam": True},
 }
 # Kitchen Table's doneness labels (Piece.doneness), from least to most cooked.
 LADDERS = {
