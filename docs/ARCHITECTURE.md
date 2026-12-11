@@ -44,7 +44,8 @@ report:   findings with step references, evidence, and the recipe's publisher an
 
 **`get/`**: Scrapy over the publishers' sitemaps; Paprika exported with one `sqlite3` query.
 
-**`parse/`**: Claude Opus writes each recipe in the English Recipe Flow Graph schema
+**`parse/`**: Qwen sorts each recipe into a dish type (`parse/classify.py`), so
+coverage of every style of cooking can be checked. Claude Opus writes each recipe in the English Recipe Flow Graph schema
 (Yamakata et al.) plus timings. ingredient-parser parses ingredient lines and matches each
 to a USDA FoodData Central record. quantulum3 and Pint cross-check the numbers. Test sets:
 CaT-Bench (step order), ARA (action graphs), the r-FG corpus.

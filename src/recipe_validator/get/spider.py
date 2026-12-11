@@ -1,9 +1,9 @@
-"""Collect trusted recipes, by dish type, from publishers that test their recipes.
+"""Collect trusted recipes from publishers that test their recipes.
 
 Scrapy does the work: sitemaps, robots.txt, throttling, retries, caching. This file
-only says where to look (PUBLISHERS), what to keep (categories.toml), and where to
-save it. Parsing is a later stage; here we keep each page (scripts and styles
-stripped, schema.org JSON-LD kept) plus an index line.
+only says where to look (PUBLISHERS), what to keep (complete schema.org recipes), and
+where to save it. Dish types are assigned later, in parse/. Each page is kept with
+scripts and styles stripped and schema.org JSON-LD kept, plus an index line.
 
     uv run scrapy runspider src/recipe_validator/get/spider.py -a data_dir=../recipe-validator-data
 """
@@ -11,8 +11,6 @@ stripped, schema.org JSON-LD kept) plus an index line.
 import gzip
 import re
 import shutil
-import tomllib
-from collections import Counter
 from pathlib import Path
 from urllib.parse import urlparse
 
@@ -29,23 +27,6 @@ PUBLISHERS = [
     "www.goodhousekeeping.com",
     "www.recipetineats.com",
 ]
-CONFIG = tomllib.loads((Path(__file__).parent / "categories.toml").read_text())
-CATEGORIES = {
-    # matches must start at a word boundary: "rice" shouldn't hit "thrice"
-    name: (
-        re.compile(rf"(?<![a-z])(?:{c['match']})"),
-        re.compile(c["exclude"]) if c.get("exclude") else None,
-    )
-    for name, c in CONFIG["categories"].items()
-}
-
-
-def category_of(url: str) -> str | None:
-    slug = urlparse(url).path.rstrip("/").rsplit("/", 1)[-1].lower()
-    for name, (match, exclude) in CATEGORIES.items():
-        if match.search(slug) and not (exclude and exclude.search(slug)):
-            return name
-    return None
 
 
 class TrustedRecipes(SitemapSpider):
@@ -59,7 +40,7 @@ class TrustedRecipes(SitemapSpider):
         "DOWNLOAD_DELAY": 3,
         "CONCURRENT_REQUESTS_PER_DOMAIN": 1,
         "HTTPCACHE_ENABLED": True,
-        "MAX_PER_SITE": 12,  # per category, counted before non-recipe pages are dropped
+        "MAX_PER_SITE": 400,  # pages queued per publisher, before non-recipe pages are dropped
         "LOG_LEVEL": "INFO",
         "FEEDS": {"%(data_dir)s/index.jsonl": {"format": "jsonlines", "mode": "overwrite"}},
     }
@@ -68,18 +49,17 @@ class TrustedRecipes(SitemapSpider):
         super().__init__(**kwargs)
         self.data_dir = Path(data_dir).resolve()
         shutil.rmtree(self.data_dir / "pages", ignore_errors=True)
-        self.queued = Counter()
+        self.queued = dict.fromkeys(PUBLISHERS, 0)
 
     def sitemap_filter(self, entries):
         cap = self.settings.getint("MAX_PER_SITE")
         for entry in entries:
-            category = category_of(entry["loc"])
-            key = (urlparse(entry["loc"]).netloc, category)
-            if category and self.queued[key] < cap:
-                self.queued[key] += 1
-                yield entry
-            elif urlparse(entry["loc"]).path.endswith((".xml", ".xml.gz")):
+            url = urlparse(entry["loc"])
+            if url.path.endswith((".xml", ".xml.gz")):
                 yield entry  # child sitemaps
+            elif self.queued.get(url.netloc, cap) < cap:
+                self.queued[url.netloc] += 1
+                yield entry
 
     def parse(self, response):
         ld = response.css('script[type="application/ld+json"]').getall()
@@ -89,13 +69,11 @@ class TrustedRecipes(SitemapSpider):
             return  # syndicated from her cookbooks, not tested by the publisher
         host = urlparse(response.url).netloc.removeprefix("www.")
         slug = urlparse(response.url).path.strip("/").removesuffix(".html").replace("/", "_")[-100:]
-        category = category_of(response.url)
-        path = Path("pages") / category / f"{host}__{slug}.html.gz"
+        path = Path("pages") / host / f"{slug}.html.gz"
         page = remove_tags_with_content(response.text, ("script", "style", "svg", "noscript"))
         (self.data_dir / path).parent.mkdir(parents=True, exist_ok=True)
         (self.data_dir / path).write_bytes(gzip.compress(("\n".join(ld) + page).encode()))
         yield {
-            "category": category,
             "publisher": host,
             "title": response.css("meta[property='og:title']::attr(content)").get()
             or response.css("title::text").get(),

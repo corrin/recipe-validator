@@ -1,7 +1,7 @@
 [project]
 name = "recipe-validator"
 version = "0.1.0"
-description = "Validates recipes by simulating cooking and checking step timing against a robot cook"
+description = "Finds recipes that will not work as written, using trusted recipes, cooking simulation and a simulated cook"
 readme = "README.md"
 requires-python = ">=3.12"
 dependencies = [

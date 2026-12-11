@@ -29,7 +29,7 @@ Each stage is a separate module under `src/recipe_validator/`, run on its own:
 | Stage | Module | Built on | Status |
 |---|---|---|---|
 | 1. Get trusted recipes | `get/` | [Scrapy](https://scrapy.org) | done: corpus in the private data repo |
-| 2. Parse recipes | `parse/` | Claude Opus, [ingredient-parser](https://github.com/strangetom/ingredient-parser), [quantulum3](https://github.com/nielstron/quantulum3) | not started |
+| 2. Parse recipes | `parse/` | [recipe-scrapers](https://github.com/hhursev/recipe-scrapers), Qwen, [ingredient-parser](https://github.com/strangetom/ingredient-parser), [quantulum3](https://github.com/nielstron/quantulum3) | dish types (`parse/classify.py`); rest not started |
 | 3. Simulate the food cooking | `cook/` | [Kitchen Table](https://github.com/Bytesizedinfo/kitchen-table) (Node) | runs scenarios (`cook/kt.mjs`) |
 | 4. Simulate the cook and timing | `kitchen/` | [SimPy](https://simpy.readthedocs.io), EPIC-KITCHENS / Ego4D action durations | not started |
 | 5. Check quantities and ratios | `taste/` | ingredient-parser, [Pint](https://pint.readthedocs.io), USDA FoodData Central | not started |
@@ -37,8 +37,8 @@ Each stage is a separate module under `src/recipe_validator/`, run on its own:
 ### Stage 1: getting recipes
 
 Recipes come only from publishers that document a testing process (test kitchens or
-tester panels), sorted into dish types (casseroles, soups, curries, cakes, biscuits…),
-at least 12 of each. Recipe text is copyrighted, so pages are saved to a separate
+tester panels). Stage 2 sorts them into dish types (casseroles, soups, curries, cakes,
+biscuits…) and reports any type with fewer than 12. Recipe text is copyrighted, so pages are saved to a separate
 private data repo; this repo publishes only code and findings.
 See [Acknowledgements](#acknowledgements) for the publishers.
 
@@ -77,6 +77,7 @@ Code that calls external services reads keys from the environment and never from
 | Service | Used for | Variable |
 |---|---|---|
 | Anthropic API | parsing recipe steps; the simulated robot cook | `ANTHROPIC_API_KEY` |
+| Qwen (Alibaba Model Studio) | sorting recipes into dish types | `DASHSCOPE_API_KEY` |
 | USDA FoodData Central | water/fat/protein per ingredient → thermal properties | `FDC_API_KEY` |
 
 In Claude Code cloud sessions:
@@ -84,6 +85,8 @@ In Claude Code cloud sessions:
 - **USDA FoodData Central:** the key is a network secret, and the proxy adds the
   `X-Api-Key` header to requests to `api.nal.usda.gov`. Code should still send the header
   (any placeholder value, e.g. `FDC_API_KEY=proxy-injected`), because the proxy overwrites it.
+- **Qwen:** the key is a network secret for `token-plan.ap-southeast-1.maas.aliyuncs.com`
+  (a Model Studio Token Plan key works only on the plan's own base URL).
 - **Anthropic:** network secrets can't be used for `api.anthropic.com`, so
   `ANTHROPIC_API_KEY` has to be set as an environment variable in the environment's
   settings.

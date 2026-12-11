@@ -22,7 +22,8 @@ before changing the simulator's scope or fidelity.
   in a comment.
 - Kitchen Table (github.com/Bytesizedinfo/kitchen-table) has no licence; we treat that as
   an oversight and build on it.
-- API keys (`ANTHROPIC_API_KEY`, `FDC_API_KEY`) come from the environment, never the repo.
+- API keys (`ANTHROPIC_API_KEY`, `DASHSCOPE_API_KEY`, `FDC_API_KEY`) come from the
+  environment, never the repo.
 - Recipe pages live in the private repo `corrin/recipe-validator-data`, never in this
   public repo. Only trusted (tested, published) sources.
 - Credit the recipe writers and projects we build on.
