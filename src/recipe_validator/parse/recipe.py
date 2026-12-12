@@ -41,16 +41,12 @@ class Ingredient(BaseModel):
 
 class Step(BaseModel):
     text: str = Field(description="a few words")
-    hands_min: float = Field(
-        description="minutes of the cook's attention for this step itself, not for getting "
-        "its ingredients out and ready (that is timed separately)"
-    )
+    hands_min: float = Field(description="minutes of the cook's attention")
     wait_min: float = Field(description="minutes it then heats or rests unattended (shortest)")
     wait_max_min: float | None = Field(description="longest the recipe allows, if a range")
     appliance: str | None = Field(description='"oven", "burner" or null')
     temp_c: float | None = Field(description="appliance temperature, °C")
     cooks: list[str] = Field(description="names of ingredients heated in this step")
-    uses: list[str] = Field(description="names of ingredients this step is the first to use")
     needs: list[int] = Field(description="indexes (from 0) of steps that must finish first")
     guessed: list[str] = GUESSED
 
@@ -69,6 +65,13 @@ PROMPT = (
 )
 
 
+def _or_none(f):
+    try:
+        return f()
+    except Exception:  # recipe-scrapers raises when a page doesn't say
+        return None
+
+
 def read(page: Path, url: str) -> dict:
     """recipe-scrapers' view of the page: what Qwen is given, and what a report quotes."""
     html = gzip.decompress(page.read_bytes()).decode()
@@ -77,6 +80,7 @@ def read(page: Path, url: str) -> dict:
         "title": r.title(),
         "yields": r.yields(),
         "total_time": r.total_time(),
+        "prep_time": _or_none(r.prep_time),
         "ingredients": r.ingredients(),
         "instructions": r.instructions(),
     }
@@ -96,5 +100,6 @@ def parse(page: Path, url: str, sim_foods: dict[str, dict]) -> dict:
     return recipe | {
         "title": r["title"],
         "stated_total_min": r["total_time"],
+        "stated_prep_min": r["prep_time"],
         "lines": r["ingredients"],
     }

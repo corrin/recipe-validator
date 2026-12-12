@@ -59,8 +59,10 @@ and an Anova Precision Oven 2.0), a Miele KM 7678 FL induction hob, and foods at
 weight and thickness; `kt.mjs` only drives it.
 
 **`kitchen/`**: SimPy keeps the clock, with the cook's hands, burners and oven as
-resources. Action durations come from EPIC-KITCHENS-100 and Ego4D Goal-Step;
-CaptainCook4D's recorded recipes with labelled mistakes, and Recipe2Plan's scenarios, are
+resources. Each step's time, prep included, comes from the most similar of HD-EPIC's timed
+recipe steps, scaled so that on HD-EPIC's own recipes, each predicted from the others, it is
+neither optimistic nor pessimistic; prep a recipe puts in its ingredient list becomes steps
+of its own first. CaptainCook4D's recorded recipes with labelled mistakes, and Recipe2Plan's scenarios, are
 test cases. Kitchen Table's `World` already has burners, a pan that cools under cold food,
 and a pot, so the robot may drive it directly.
 

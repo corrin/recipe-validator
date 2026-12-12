@@ -31,7 +31,7 @@ Each stage is a separate module under `src/recipe_validator/`, run on its own:
 | 1. Get trusted recipes | `get/` | [Scrapy](https://scrapy.org) | done: corpus in the private data repo |
 | 2. Parse recipes | `parse/` | [recipe-scrapers](https://github.com/hhursev/recipe-scrapers), Qwen, [ingredient-parser](https://github.com/strangetom/ingredient-parser), [quantulum3](https://github.com/nielstron/quantulum3) | dish types (`parse/classify.py`); ingredients and steps (`parse/recipe.py`) |
 | 3. Simulate the food cooking | `cook/` | [Kitchen Table](https://github.com/Bytesizedinfo/kitchen-table) (Node) | best-time window per ingredient and oven scenario (`cook/simulate.py`) |
-| 4. Simulate the cook and timing | `kitchen/` | [SimPy](https://simpy.readthedocs.io), [EPIC-KITCHENS-100](https://epic-kitchens.github.io) | one-cook timeline (`kitchen/schedule.py`); getting each ingredient ready: Qwen lists the actions in EPIC's classes (`kitchen/plan.py`), EPIC's cooks time each one (`kitchen/epic.py`) |
+| 4. Simulate the cook and timing | `kitchen/` | [SimPy](https://simpy.readthedocs.io), [HD-EPIC](https://hd-epic.github.io), [fastembed](https://github.com/qdrant/fastembed) | one-cook timeline (`kitchen/schedule.py`); each step's time, prep included, from the most similar steps real cooks were timed doing (`kitchen/prep.py`) |
 | 5. Check quantities and ratios | `taste/` | USDA FoodData Central | nutrition and energy density per serving (`taste/nutrition.py`) |
 
 ### One recipe, end to end
@@ -120,11 +120,13 @@ The food simulator also owes a lot to [Kitchen Table](https://github.com/Bytesiz
 a 3D food simulator whose sourced parameter table pointed us to much of the food science
 we use. We cite those original papers directly.
 
-How long kitchen tasks take comes from [EPIC-KITCHENS-100](https://epic-kitchens.github.io)
-(Damen et al., University of Bristol): 37 people filmed cooking in their own kitchens, every
-action timestamped. Its annotations are under
-[CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/), so the timings can't be used
-commercially.
+How long each step takes comes from [HD-EPIC](https://hd-epic.github.io) (Perrett et al.,
+University of Bristol, CVPR 2025): 9 people filmed cooking 69 recipes in their own kitchens,
+with each recipe step's prep and the step itself timed. We use its annotations unchanged.
+They are under [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/), so the
+timings can't be used commercially. Steps are matched by meaning with the
+[BGE](https://huggingface.co/BAAI/bge-small-en-v1.5) sentence embedding (BAAI), run with
+fastembed.
 
 Thank you.
 

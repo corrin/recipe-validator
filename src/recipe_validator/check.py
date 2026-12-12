@@ -10,8 +10,8 @@ import sys
 from pathlib import Path
 
 from recipe_validator.cook.simulate import cook, sim_foods
-from recipe_validator.kitchen.plan import plan
-from recipe_validator.kitchen.schedule import schedule, with_prep
+from recipe_validator.kitchen.prep import timed
+from recipe_validator.kitchen.schedule import schedule
 from recipe_validator.parse.recipe import parse
 from recipe_validator.taste.nutrition import nutrition
 
@@ -76,45 +76,32 @@ def report(file: str) -> str:
             f"| {outer(r['when_ready'])} |"
         )
 
-    jobs = plan(recipe)
+    steps = schedule(timed(recipe))
+    total = max(s["end"] for s in steps)
+    busy = sum(s["hands_free"] - s["start"] for s in steps)
+    first_wait = min(
+        (s["hands_free"] for s in steps if s["end"] > s["hands_free"] and s["start"] > 0),
+        default=total,
+    )
     out += [
         "",
-        "## Getting the ingredients ready (EPIC-KITCHENS-100)",
+        "## Time and motion (one cook; each step's time from HD-EPIC, prep included)",
         "",
-        "| Job | Actions (whose EPIC examples timed each, if not its own) | Seconds: median "
-        "(middle half) |",
-        "|---|---|---|",
-    ]
-    for j in jobs:
-        acts = ", ".join(
-            f"{a['verb']} {a['noun']}"
-            + (f" ×{a['times']}" if a["times"] > 1 else "")
-            + ("" if a["of"] == a["noun"] else f" [{a['of']}]")
-            for a in j["actions"]
-        )
-        lo, mid, hi = j["seconds"]
-        out.append(
-            f"| {', '.join(j['ingredients']) or 'clear up'} | {acts} "
-            f"| {mid:.0f} ({lo:.0f}–{hi:.0f}) |"
-        )
-    steps = schedule(with_prep(recipe, jobs))
-    total, busy = max(s["end"] for s in steps), sum(s["hands_free"] - s["start"] for s in steps)
-    out += [
-        "",
-        "## Time and motion (one cook)",
-        "",
-        "| Step | Hands from | Hands free | Done | Waited for hands |",
-        "|---|---|---|---|---|",
+        "| Clock (min) | Step | Cook busy | Then cooking or resting until |",
+        "|---|---|---|---|",
     ]
     for s in steps:
+        until = f"{s['end']:.1f}" if s["end"] > s["hands_free"] else ""
         out.append(
-            f"| {s['text']} | {s['start']:g} | {s['hands_free']:g} | {s['end']:g} "
-            f"| {s['start'] - s['ready']:g} |"
+            f"| {s['start']:.1f} – {s['hands_free']:.1f} | {s['text']} "
+            f"| {(s['hands_free'] - s['start']) * 60:.0f} s | {until} |"
         )
     out += [
         "",
-        f"Start to finish: {total:g} min (recipe says {recipe['stated_total_min']} min). "
-        f"Cook busy {busy:g} min, idle {total - busy:g} min.",
+        f"Start to finish: {total:.0f} min (recipe says {recipe['stated_total_min']} min). "
+        f"Prep, until the first thing goes in to cook: {first_wait:.0f} min (recipe says "
+        f"{recipe.get('stated_prep_min')} min). Cook busy {busy:.0f} min. Each step's time is "
+        f"typically about a third out either way.",
     ]
 
     n = nutrition(recipe)
