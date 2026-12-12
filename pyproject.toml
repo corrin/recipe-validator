@@ -8,6 +8,7 @@ license-files = ["LICENSE"]
 requires-python = ">=3.12"
 dependencies = [
     "diskcache>=5.6.3",
+    "en-core-web-sm",
     "fastembed>=0.9.1",
     "httpx>=0.29.0",
     "numpy>=2.5.5",
@@ -17,6 +18,7 @@ dependencies = [
     "recipe-scrapers>=15.14.0",
     "scrapy>=2.20.0",
     "simpy>=4.1.2",
+    "spacy>=3.8.21",
 ]
 
 [dependency-groups]
@@ -45,3 +47,6 @@ select = ["E", "F", "I", "B", "UP"]
 
 [tool.ruff.lint.per-file-ignores]
 "tests/*" = ["E501"]
+
+[tool.uv.sources]
+en-core-web-sm = { url = "https://github.com/explosion/spacy-models/releases/download/en_core_web_sm-3.8.0/en_core_web_sm-3.8.0-py3-none-any.whl" }

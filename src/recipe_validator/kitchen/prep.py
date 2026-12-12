@@ -4,13 +4,14 @@ HD-EPIC (Perrett et al., CVPR 2025) filmed 9 people cooking 69 recipes in their 
 timed every recipe step twice: its prep (finding and getting things ready for it) and the step
 itself. Annotations: CC BY-NC 4.0, https://github.com/hd-epic/hd-epic-annotations.
 
-A step's time is the average prep + step time of the K most similar HD-EPIC steps (by meaning,
-with an off-the-shelf sentence embedding), times one scale fitted so that over HD-EPIC's own
-recipes, each predicted from the others, the median error is zero: neither optimistic nor
-pessimistic.
+A step's time is its number of verbs (spaCy) times the average seconds per verb of the K most
+similar HD-EPIC steps (by meaning, with an off-the-shelf sentence embedding), times one scale
+fitted so that over HD-EPIC's own recipes, each predicted from the others, the median error is
+zero: neither optimistic nor pessimistic. Counting verbs keeps that true however finely a
+writer splits the method: with each HD-EPIC recipe joined into one paragraph it's still within
+about 15%.
 
-The scale holds for steps the size HD-EPIC times, which are each recipe's own method paragraphs,
-so we time the writer's paragraphs, not finer steps. HD-EPIC's recipes say what's done to an
+We time the writer's own method paragraphs. HD-EPIC's recipes say what's done to an
 ingredient in the method ("sweat one chopped onion"); many recipes say it in the ingredient list
 ("1 red onion, diced") and then just "add the onion". So Qwen first writes that prep into the
 paragraph that first uses the ingredient, without adding anything the recipe doesn't ask for.
@@ -36,7 +37,7 @@ RECIPES = (
     "/high-level/complete_recipes.json"
 )
 EMBEDDING = "BAAI/bge-small-en-v1.5"
-K = 10  # our choice; 5 and 20 score about the same (bias 0 s, typical error about a third)
+K = 10  # our choice
 # cloud sessions can reach Hugging Face's CDN but not its newer Xet storage host
 os.environ.setdefault("HF_HUB_DISABLE_XET", "1")
 
@@ -75,13 +76,26 @@ def captures() -> pd.DataFrame:
 
 
 @once
+def _nlp():
+    import spacy
+
+    return spacy.load("en_core_web_sm")
+
+
+def verbs(texts: list[str]) -> np.ndarray:
+    """How many things each step has the cook do: its verbs, by spaCy's tagger (at least 1)."""
+    return np.array([max(1, sum(t.pos_ == "VERB" for t in d)) for d in _nlp().pipe(texts)])
+
+
+@once
 def steps() -> pd.DataFrame:
-    """Each HD-EPIC recipe step, with its mean seconds over the cooks who did it."""
-    return (
+    """Each HD-EPIC recipe step, with its mean seconds over the cooks who did it, and verbs."""
+    s = (
         captures()
-        .groupby(["recipe", "step"], as_index=False)
+        .groupby(["recipe", "step"], as_index=False, sort=False)
         .agg(text=("text", "first"), seconds=("seconds", "mean"))
     )
+    return s.assign(verbs=verbs(s.text.tolist()))
 
 
 @once
@@ -101,20 +115,26 @@ def _embedded() -> np.ndarray:
     return embed(steps().text.tolist())
 
 
-def _nearest(q: np.ndarray, among: np.ndarray) -> np.ndarray:
-    """Mean seconds of the K steps (of those in `among`) most like each row of q."""
-    idx = np.argsort(-(q @ _embedded()[among].T), axis=1)[:, :K]
-    return steps().seconds.to_numpy()[among][idx].mean(axis=1)
+def _guess(texts: list[str], among: np.ndarray) -> np.ndarray:
+    """Seconds per verb of the K steps (of those in `among`) most like each text, times the
+    text's own verbs: so a paragraph with five things to do counts five, however the writer
+    split the method."""
+    s = steps()[among]
+    idx = np.argsort(-(embed(texts) @ _embedded()[among].T), axis=1)[:, :K]
+    per_verb = (s.seconds.to_numpy() / s.verbs.to_numpy())[idx].mean(axis=1)
+    return per_verb * verbs(texts)
 
 
 @once
-def left_out() -> pd.DataFrame:
-    """Each HD-EPIC capture's real total and our unscaled guess from the other recipes."""
+def left_out(merge: int = 1) -> pd.DataFrame:
+    """Each HD-EPIC capture's real total, and our unscaled guess from the other recipes, with
+    the recipe's steps joined into paragraphs of `merge` steps (to check paragraph size
+    doesn't matter)."""
     s, truth = steps(), captures().groupby(["recipe", "capture"]).seconds.sum()
-    guess = {
-        r: _nearest(_embedded()[s.recipe == r], (s.recipe != r).to_numpy()).sum()
-        for r in s.recipe.unique()
-    }
+    guess = {}
+    for r, g in s.groupby("recipe", sort=False):
+        texts = [" ".join(g.text.iloc[i : i + merge]) for i in range(0, len(g), merge)]
+        guess[r] = _guess(texts, (s.recipe != r).to_numpy()).sum()
     return pd.DataFrame({"truth": truth, "guess": truth.index.get_level_values(0).map(guess)})
 
 
@@ -126,7 +146,7 @@ def scale() -> float:
 
 def seconds(texts: list[str]) -> np.ndarray:
     """How long each of these recipe steps keeps the cook busy, prep included."""
-    return _nearest(embed(texts), np.ones(len(steps()), bool)) * scale()
+    return _guess(texts, np.ones(len(steps()), bool)) * scale()
 
 
 class Paragraph(BaseModel):

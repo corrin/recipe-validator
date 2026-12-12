@@ -15,6 +15,13 @@ def test_neither_optimistic_nor_pessimistic_on_recipes_it_has_not_seen():
     assert (err.abs() / d.truth).median() < 0.4  # typically within about a third
 
 
+def test_still_close_when_a_writer_puts_the_whole_method_in_one_paragraph():
+    d = prep.left_out(merge=100)
+    err = d.guess * prep.scale() - d.truth
+    assert abs(err.median()) < 0.15 * d.truth.median()
+    assert (err.abs() / d.truth).median() < 0.4
+
+
 def test_a_step_per_method_paragraph_headings_dropped_and_waits_kept(monkeypatch):
     def fake_qwen(*_):
         return {
