@@ -1,8 +1,9 @@
 """When each ingredient is at its best, per oven scenario, using Kitchen Table (kt.mjs).
 
-The recipe (via parse/) names a target doneness for each ingredient on its food's ladder
-below. Kitchen Table cooks the piece and samples its doneness every 30 s; we report the
-window in which the piece is at that target, beside the time the recipe gives.
+The recipe (via parse/) names a target doneness for each ingredient on its food's ladder (from
+Kitchen Table), unless the ladder marks the rung tasters prefer, which is used instead. Kitchen
+Table cooks the piece and samples its doneness every 30 s; we report the window in which the
+piece is at that target, beside the time the recipe gives.
 """
 
 import json
@@ -28,18 +29,9 @@ SCENARIOS = {
         "oven": APO | {"mode": "convection", "humidity": 1}
     },
 }
-# Kitchen Table's doneness labels (Piece.doneness), from least to most cooked.
+# Doneness ladders Kitchen Table judges by browning rather than temperature or firmness, so it
+# doesn't list them per cell (Piece.doneness), least cooked first. The rest come from Kitchen Table.
 LADDERS = {
-    "fish": [
-        "raw, translucent",
-        "medium-rare (translucent centre)",
-        "medium",
-        "cooked through, flakes",
-        "dry",
-    ],
-    "poultry": ["raw", "not yet safe (pink-white centre)", "cooked, juicy", "overcooked, dry"],
-    "meat": ["raw / blue", "rare", "medium-rare", "medium", "medium-well", "well done"],
-    "veg": ["raw-firm", "crisp-tender", "tender", "very soft", "collapsed"],
     "bacon": ["raw", "soft, chewy", "crisp", "very crisp", "burnt"],
     "toast": ["untoasted", "lightly toasted", "golden toast", "dark toast", "burnt"],
 }
@@ -69,19 +61,33 @@ def _run(scenario: str, version: str) -> dict:
     return json.loads(out.stdout)
 
 
-def sim_foods() -> dict[str, dict]:
-    """Kitchen Table's foods that have a doneness ladder: id -> name and ladder."""
+@cache.memoize(tag="kt")
+def _sim_foods(version: str) -> dict:
     js = (
-        f"import('{REPO}/vendor/kitchen-table/js/sim/foods.js').then(({{FOODS}}) => "
-        "console.log(JSON.stringify(Object.fromEntries(Object.entries(FOODS)"
-        ".map(([k, v]) => [k, [v.name, v.done || v.kind]])))))"
+        f"const {{ FOODS }} = await import('{REPO}/vendor/kitchen-table/js/sim/foods.js');"
+        f"const {{ Piece }} = await import('{REPO}/vendor/kitchen-table/js/sim/piece.js');"
+        "const out = {};"
+        "for (const [k, v] of Object.entries(FOODS)) {"
+        "  let ladder = null, best = null;"
+        "  try { const p = Piece.create(k); ladder = p.rungLabels(); best = p.bestRung(); }"
+        "  catch {}"
+        "  out[k] = { name: v.name, kind: v.done || v.kind, ladder, best };"
+        "}"
+        "console.log(JSON.stringify(out));"
     )
-    foods = json.loads(subprocess.check_output(["node", "-e", js], text=True))
-    return {
-        k: {"name": name, "ladder": LADDERS[kind]}
-        for k, (name, kind) in foods.items()
-        if kind in LADDERS
-    }
+    return json.loads(subprocess.check_output(["node", "--input-type=module", "-e", js], text=True))
+
+
+def sim_foods() -> dict[str, dict]:
+    """Kitchen Table's foods that have a doneness ladder: id -> name, ladder (least cooked first;
+    veg can also fall apart, 'collapsed') and the rung tasters prefer, where a source gives one."""
+    foods = {}
+    for k, f in _sim_foods(kt_version()).items():
+        ladder = f["ladder"] or LADDERS.get(f["kind"])
+        if ladder:
+            extra = ["collapsed"] if f["kind"] == "veg" else []
+            foods[k] = {"name": f["name"], "ladder": ladder + extra, "best": f["best"]}
+    return foods
 
 
 def window(timeline: list[dict], ladder: list[str], target: str) -> tuple:
@@ -145,7 +151,9 @@ def cook(recipe: dict) -> list[dict]:
         results = list(pool.map(run, [j[-1] for j in jobs]))
     rows = []
     for (food, label, lo, hi, _), result in zip(jobs, results, strict=True):
-        ladder, target = foods[food["sim_food"]]["ladder"], food["target_doneness"]
+        # where tasting says which doneness is best, aim for that rather than the recipe's wording
+        sim = foods[food["sim_food"]]
+        ladder, target = sim["ladder"], sim["best"] or food["target_doneness"]
         reached, past = window(result["timeline"], ladder, target)
         at = {s["min"]: s["doneness"] for s in result["timeline"]}
         ready = next((s for s in result["timeline"] if s["min"] == reached), None)
