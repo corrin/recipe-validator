@@ -15,39 +15,28 @@ def test_neither_optimistic_nor_pessimistic_on_recipes_it_has_not_seen():
     assert (err.abs() / d.truth).median() < 0.4  # typically within about a third
 
 
-def test_prep_in_the_ingredient_list_becomes_a_step_before_the_step_that_uses_it(monkeypatch):
+def test_a_step_per_method_paragraph_headings_dropped_and_waits_kept(monkeypatch):
     def fake_qwen(*_):
         return {
-            "steps": [
+            "paragraphs": [
+                {"text": "", "wait_min": 0, "wait_max_min": None, "needs": []},
                 {
-                    "step": 0,
-                    "uses": [
-                        {
-                            "food": "garlic",
-                            "quote": "3 garlic cloves, pressed",
-                            "work": ["peel", "press"],
-                        },
-                        {"food": "oil", "quote": "2 tbsp olive oil", "work": ["measure"]},
-                        {"food": "salmon", "quote": "4 salmon fillets, skin removed", "work": []},
-                    ],
-                }
+                    "text": "Peel and press 3 garlic cloves and fry them in oil",
+                    "wait_min": 2,
+                    "wait_max_min": None,
+                    "needs": [],
+                },
+                {
+                    "text": "Add the tomatoes and simmer",
+                    "wait_min": 10,
+                    "wait_max_min": 15,
+                    "needs": [1],
+                },
             ]
         }
 
     monkeypatch.setattr(prep, "ask_json", fake_qwen)
-    recipe = {
-        "title": "t",
-        "lines": [],
-        "steps": [{"text": "Combine garlic and oil", "hands_min": 1, "wait_min": 0, "needs": []}],
-    }
-    r = prep.timed(recipe)
-    assert [s["text"] for s in r["steps"]] == [
-        "Peel and press 3 garlic cloves, pressed",
-        "Combine garlic and oil",
-    ]
-    log = {s["text"]: s for s in schedule(r)}
-    assert (
-        log["Combine garlic and oil"]["start"]
-        >= log["Peel and press 3 garlic cloves, pressed"]["end"]
-        > 0
-    )
+    recipe = {"title": "t", "lines": [], "paragraphs": ["Sauce", "Fry garlic", "Simmer"]}
+    log = schedule(prep.timed(recipe))
+    assert [s["text"][:4] for s in log] == ["Peel", "Add "]
+    assert log[1]["start"] >= log[0]["end"] and log[1]["end"] - log[1]["hands_free"] == 10

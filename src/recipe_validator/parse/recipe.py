@@ -83,6 +83,7 @@ def read(page: Path, url: str) -> dict:
         "prep_time": _or_none(r.prep_time),
         "ingredients": r.ingredients(),
         "instructions": r.instructions(),
+        "paragraphs": r.instructions_list(),
     }
 
 
@@ -102,4 +103,5 @@ def parse(page: Path, url: str, sim_foods: dict[str, dict]) -> dict:
         "stated_total_min": r["total_time"],
         "stated_prep_min": r["prep_time"],
         "lines": r["ingredients"],
+        "paragraphs": r["paragraphs"],
     }

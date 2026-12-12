@@ -9,16 +9,16 @@ with an off-the-shelf sentence embedding), times one scale fitted so that over H
 recipes, each predicted from the others, the median error is zero: neither optimistic nor
 pessimistic.
 
-HD-EPIC's recipes say what's done to an ingredient in the method ("sweat one chopped onion");
-many recipes say it in the ingredient list ("1 red onion, diced") and then just "combine". So
-before matching, Qwen reads which ingredients each step first uses and what the recipe asks
-the cook to do to them, and each ingredient that needs work becomes a step of its own.
+The scale holds for steps the size HD-EPIC times, which are each recipe's own method paragraphs,
+so we time the writer's paragraphs, not finer steps. HD-EPIC's recipes say what's done to an
+ingredient in the method ("sweat one chopped onion"); many recipes say it in the ingredient list
+("1 red onion, diced") and then just "add the onion". So Qwen first writes that prep into the
+paragraph that first uses the ingredient, without adding anything the recipe doesn't ask for.
 """
 
 import json
 import os
 from functools import cache as once
-from typing import Literal
 
 import httpx
 import numpy as np
@@ -129,46 +129,46 @@ def seconds(texts: list[str]) -> np.ndarray:
     return _nearest(embed(texts), np.ones(len(steps()), bool)) * scale()
 
 
-Work = Literal[
-    "wash", "peel", "cut", "grate", "press", "juice", "crush", "measure", "open", "drain"
-]
+class Paragraph(BaseModel):
+    text: str = Field(
+        description="the paragraph, with the prep the ingredient list asks for written in where "
+        "each ingredient is first used; '' if it isn't something the cook does now"
+    )
+    wait_min: float = Field(
+        description="minutes in this paragraph the food then cooks, bakes, chills, rests, "
+        "marinates or heats up unattended, added up (shortest the recipe gives); 0 if none"
+    )
+    wait_max_min: float | None = Field(description="the longest the recipe allows, if a range")
+    needs: list[int] = Field(description="earlier paragraphs (from 0) that must be finished first")
 
 
-class Use(BaseModel):
-    food: str
-    quote: str = Field(description="the recipe's own words that say what is done to it")
-    work: list[Work] = Field(description="what the cook does to it, in order; [] if nothing")
+class Method(BaseModel):
+    paragraphs: list[Paragraph] = Field(description="one for each paragraph, in order")
 
 
-class StepUses(BaseModel):
-    step: int
-    uses: list[Use] = Field(description="ingredients this step uses for the first time")
+PROMPT = """You rewrite a recipe's method, paragraph by paragraph, so that each paragraph says
+everything the home cook does in it. Keep each paragraph and its wording; one out for each
+one in.
+
+Many recipes put prep in the ingredient list ("1 red onion, diced") and then the method just
+says "add the onion". Write that prep, with its amount, into the paragraph where the
+ingredient is first used: "combine the parsley, zest, lemon juice, garlic and oil" becomes
+"chop 1/2 cup parsley, grate 1 tbsp lemon zest, juice the lemon for 2 tbsp, peel and press 3
+garlic cloves, and combine them with 3 tbsp olive oil". If the method already says to do it,
+don't add it again. If an ingredient has to be made first and the recipe doesn't say how
+("6 hard-cooked eggs", "2 cups cooked rice"), write the making in too.
+
+Only prep the recipe asks the cook to do, not how the food is bought: "salmon fillets, pin
+bones and skin removed", "minced beef", "tinned chopped tomatoes", "pre-grated cheese",
+"frozen peas" need nothing done.
+
+A heading ("Make the sauce"), a note, a storage or make-ahead tip, or a serving suggestion
+isn't something the cook does now: give text ''. Waits are the unattended time in the
+paragraph (preheating, simmering, baking, chilling, marinating, resting), added up."""
 
 
-class Uses(BaseModel):
-    steps: list[StepUses]
-
-
-PROMPT = """For each step of this recipe, list the ingredients it uses for the first time and
-what the home cook does to each to get it ready: wash, peel, cut (chop, dice, slice, mince,
-halve, trim), grate (zest), press (garlic press), juice (squeeze), crush (pound, mash),
-measure (spoon, weigh, pour out an amount), open (a tin, jar or packet), drain.
-
-Only what the recipe asks the cook to do, in a step or in the ingredient list. Not how the food
-is bought: "minced beef", "pre-chopped garlic", "salmon fillets, pin bones and skin removed",
-"tinned chopped tomatoes", "grated mozzarella" bought grated are [] (or ["open"] for a tin or
-packet, ["measure"] for an amount). "1 red onion, diced" is ["peel", "cut"]; "3 garlic cloves,
-pressed" is ["peel", "press"]; "1 tbsp lemon zest" is ["grate"] and "2 tbsp lemon juice" is
-["cut", "juice"]; "2 tbsp olive oil" is ["measure"]; "salt and pepper to taste" is [].
-Something prepared in an earlier step and added now isn't listed again. Quote the recipe's
-words that say what is done."""
-
-SAY = {"cut": "chop", "juice": "juice"}
-
-
-def ingredient_steps(recipe: dict) -> list[list[str]]:
-    """For each method step, the ingredient steps that must come first, as HD-EPIC would write
-    them: 'Peel and press 3 garlic cloves'. Measuring alone isn't a step of its own."""
+def method(recipe: dict) -> list[dict]:
+    """The writer's own method paragraphs, each saying all the cook does in it (Qwen)."""
     text = "\n".join(
         [
             recipe["title"],
@@ -176,38 +176,24 @@ def ingredient_steps(recipe: dict) -> list[list[str]]:
             "Ingredients:",
             *recipe["lines"],
             "",
-            "Steps:",
-            *(f"{i}: {s['text']}" for i, s in enumerate(recipe["steps"])),
+            "Method:",
+            *(f"{i}: {p}" for i, p in enumerate(recipe["paragraphs"])),
         ]
     )
-    uses = ask_json(MODEL, PROMPT, text, json.dumps(Uses.model_json_schema()))["steps"]
-    out = [[] for _ in recipe["steps"]]
-    for st in uses:
-        for u in st["uses"]:
-            if set(u["work"]) - {"measure", "open"} and 0 <= st["step"] < len(out):
-                verbs = " and ".join(SAY.get(w, w) for w in u["work"] if w != "measure")
-                out[st["step"]].append(f"{verbs.capitalize()} {u['quote']}")
-    return out
+    out = ask_json(MODEL, PROMPT, text, json.dumps(Method.model_json_schema()))["paragraphs"]
+    return out[: len(recipe["paragraphs"])]
 
 
 def timed(recipe: dict) -> dict:
-    """The recipe as the robot cook does it: each ingredient's prep as a step before the method
-    step that first uses it, and every step's hands_min from HD-EPIC."""
-    before = ingredient_steps(recipe)
-    texts = [t for pre, s in zip(before, recipe["steps"], strict=True) for t in (*pre, s["text"])]
-    mins = iter(seconds(texts) / 60)
-    out, at = [], {}
-    for i, (pre, s) in enumerate(zip(before, recipe["steps"], strict=True)):
-        mine = []
-        for t in pre:
-            mine.append(len(out))
-            out.append({"text": t, "hands_min": next(mins), "wait_min": 0, "needs": []})
-        at[i] = len(out)
-        out.append(
-            s
-            | {
-                "hands_min": next(mins),
-                "needs": [at[j] for j in s.get("needs", []) if j in at] + mine,
-            }
-        )
-    return recipe | {"steps": out}
+    """The recipe as the robot cook does it, a step per method paragraph as its writer wrote
+    it (the size of step HD-EPIC times), each with hands_min from HD-EPIC."""
+    paras = method(recipe)
+    keep = [i for i, p in enumerate(paras) if p["text"].strip()]
+    at = {i: n for n, i in enumerate(keep)}
+    mins = seconds([paras[i]["text"] for i in keep]) / 60
+    steps = [
+        paras[i]
+        | {"hands_min": float(m), "needs": [at[j] for j in paras[i]["needs"] if j in at and j < i]}
+        for i, m in zip(keep, mins, strict=True)
+    ]
+    return recipe | {"steps": steps}
