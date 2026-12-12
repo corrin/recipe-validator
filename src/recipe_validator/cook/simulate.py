@@ -24,7 +24,9 @@ SCENARIOS = {
         "cold_start": True,
     },
     "APO, convection, preheated": {"oven": APO | {"mode": "convection"}},
-    "APO, convection, 100% steam": {"oven": APO | {"mode": "convection", "humidity": 1}},
+    "APO, convection, 100% steam (upper bound above 100 °C)": {
+        "oven": APO | {"mode": "convection", "humidity": 1}
+    },
 }
 # Kitchen Table's doneness labels (Piece.doneness), from least to most cooked.
 LADDERS = {
