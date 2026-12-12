@@ -31,7 +31,7 @@ Each stage is a separate module under `src/recipe_validator/`, run on its own:
 | 1. Get trusted recipes | `get/` | [Scrapy](https://scrapy.org) | done: corpus in the private data repo |
 | 2. Parse recipes | `parse/` | [recipe-scrapers](https://github.com/hhursev/recipe-scrapers), Qwen, [ingredient-parser](https://github.com/strangetom/ingredient-parser), [quantulum3](https://github.com/nielstron/quantulum3) | dish types (`parse/classify.py`); ingredients and steps (`parse/recipe.py`) |
 | 3. Simulate the food cooking | `cook/` | [Kitchen Table](https://github.com/Bytesizedinfo/kitchen-table) (Node) | best-time window per ingredient and oven scenario (`cook/simulate.py`) |
-| 4. Simulate the cook and timing | `kitchen/` | [SimPy](https://simpy.readthedocs.io), EPIC-KITCHENS / Ego4D action durations | one-cook timeline (`kitchen/schedule.py`); durations still estimated by Qwen |
+| 4. Simulate the cook and timing | `kitchen/` | [SimPy](https://simpy.readthedocs.io), [EPIC-KITCHENS-100](https://epic-kitchens.github.io) | one-cook timeline (`kitchen/schedule.py`); measured task durations (`kitchen/epic.py`), not yet used by the timeline |
 | 5. Check quantities and ratios | `taste/` | USDA FoodData Central | nutrition and energy density per serving (`taste/nutrition.py`) |
 
 ### One recipe, end to end
@@ -119,6 +119,12 @@ Every finding about a recipe names its publisher and links to the original.
 The food simulator also owes a lot to [Kitchen Table](https://github.com/Bytesizedinfo/kitchen-table),
 a 3D food simulator whose sourced parameter table pointed us to much of the food science
 we use. We cite those original papers directly.
+
+How long kitchen tasks take comes from [EPIC-KITCHENS-100](https://epic-kitchens.github.io)
+(Damen et al., University of Bristol): 37 people filmed cooking in their own kitchens, every
+action timestamped. Its annotations are under
+[CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/), so the timings can't be used
+commercially.
 
 Thank you.
 

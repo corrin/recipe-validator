@@ -10,6 +10,7 @@ dependencies = [
     "diskcache>=5.6.3",
     "httpx>=0.29.0",
     "openai>=3.67.0",
+    "pandas>=3.1.2",
     "pydantic>=2.14.4",
     "recipe-scrapers>=15.14.0",
     "scrapy>=2.20.0",
