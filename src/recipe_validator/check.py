@@ -10,7 +10,8 @@ import sys
 from pathlib import Path
 
 from recipe_validator.cook.simulate import cook, sim_foods
-from recipe_validator.kitchen.schedule import schedule
+from recipe_validator.kitchen.epic import prep
+from recipe_validator.kitchen.schedule import schedule, with_prep
 from recipe_validator.parse.recipe import parse
 from recipe_validator.taste.nutrition import nutrition
 
@@ -75,7 +76,23 @@ def report(file: str) -> str:
             f"| {outer(r['when_ready'])} |"
         )
 
-    steps = schedule(recipe)
+    ready = prep(recipe["ingredients"])
+    out += [
+        "",
+        "## Getting the ingredients ready (EPIC-KITCHENS-100)",
+        "",
+        "| Ingredient | Step | Seconds: median (middle half) | Examples | Of |",
+        "|---|---|---|---|---|",
+    ]
+    for p in ready:
+        t = p["timing"]
+        out.append(
+            f"| {p['item']} | {p['step']} | {t.median:.0f} ({t.q25:.0f}–{t.q75:.0f}) | {t.n} "
+            f"| {t.of} |"
+            if t
+            else f"| {p['item']} | {p['step']} | – | 0 | |"
+        )
+    steps = schedule(with_prep(recipe, ready))
     total, busy = max(s["end"] for s in steps), sum(s["hands_free"] - s["start"] for s in steps)
     out += [
         "",

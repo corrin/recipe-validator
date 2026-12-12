@@ -9,6 +9,7 @@ import gzip
 import json
 import os
 from pathlib import Path
+from typing import Literal
 
 from pydantic import BaseModel, Field
 from recipe_scrapers import scrape_html
@@ -36,17 +37,43 @@ class Ingredient(BaseModel):
     )
     piece_grams: float = Field(description="one piece; pieces × piece_grams ≈ grams")
     piece_thickness_mm: float = Field(description="thinnest dimension of one piece")
+    item: str = Field(
+        description="the food's plain name, singular, without its variety, cut or pack, "
+        "shared by ingredients from the same one: 'lemon' for both lemon zest and lemon juice; "
+        "'olive oil', 'garlic', 'parsley', 'salmon', 'pepper'"
+    )
+    kept: Literal["fridge", "freezer", "cupboard"] = Field(
+        description="where a home kitchen keeps it (pantry, fruit bowl and spice rack: cupboard)"
+    )
+    prep: list[str] = Field(
+        description="what the recipe has the cook do to it before it's used (nothing it "
+        "doesn't ask for), in order, one plain verb each: "
+        "pressed garlic ['peel', 'press'], diced onion ['peel', 'dice'], lemon zest ['grate'], "
+        "lemon juice ['cut', 'squeeze'], skinned fillet ['skin'], washed ['wash'], "
+        "measured oil or salt ['measure']; [] if it goes in as it comes"
+    )
+    units: int = Field(
+        description="how many times that prep is done, one whole one at a time: 3 for three "
+        "garlic cloves, 1 onion, 4 fillets; for small things done together (cherry tomatoes "
+        "washed, herbs chopped) how many handfuls; 1 for a measured liquid or powder"
+    )
+    waste: bool = Field(description="the prep leaves peel, skin, ends or stalks to bin")
+    put_back: bool = Field(description="some of what was bought goes back where it's kept")
     guessed: list[str] = GUESSED
 
 
 class Step(BaseModel):
     text: str = Field(description="a few words")
-    hands_min: float = Field(description="minutes of the cook's attention")
+    hands_min: float = Field(
+        description="minutes of the cook's attention for this step itself, not for getting "
+        "its ingredients out and ready (that is timed separately)"
+    )
     wait_min: float = Field(description="minutes it then heats or rests unattended (shortest)")
     wait_max_min: float | None = Field(description="longest the recipe allows, if a range")
     appliance: str | None = Field(description='"oven", "burner" or null')
     temp_c: float | None = Field(description="appliance temperature, °C")
     cooks: list[str] = Field(description="names of ingredients heated in this step")
+    uses: list[str] = Field(description="names of ingredients this step is the first to use")
     needs: list[int] = Field(description="indexes (from 0) of steps that must finish first")
     guessed: list[str] = GUESSED
 
