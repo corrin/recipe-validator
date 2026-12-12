@@ -159,16 +159,17 @@ class Paragraph(BaseModel):
         "marinates or heats up unattended, added up (shortest the recipe gives); 0 if none"
     )
     wait_max_min: float | None = Field(description="the longest the recipe allows, if a range")
-    needs: list[int] = Field(description="earlier paragraphs (from 0) that must be finished first")
+    needs: list[int] = Field(
+        description="earlier paragraphs of yours (from 0) that must be finished first"
+    )
 
 
 class Method(BaseModel):
-    paragraphs: list[Paragraph] = Field(description="one for each paragraph, in order")
+    paragraphs: list[Paragraph] = Field(description="in order")
 
 
 PROMPT = """You rewrite a recipe's method, paragraph by paragraph, so that each paragraph says
-everything the home cook does in it. Keep each paragraph and its wording; one out for each
-one in.
+everything the home cook does in it. Keep each paragraph's wording.
 
 Many recipes put prep in the ingredient list ("1 red onion, diced") and then the method just
 says "add the onion". Write that prep, with its amount, into the paragraph where the
@@ -176,7 +177,14 @@ ingredient is first used: "combine the parsley, zest, lemon juice, garlic and oi
 "chop 1/2 cup parsley, grate 1 tbsp lemon zest, juice the lemon for 2 tbsp, peel and press 3
 garlic cloves, and combine them with 3 tbsp olive oil". If the method already says to do it,
 don't add it again. If an ingredient has to be made first and the recipe doesn't say how
-("6 hard-cooked eggs", "2 cups cooked rice"), write the making in too.
+("6 hard-cooked eggs", "2 cups cooked rice"), write the making in too, and count its
+unattended time (boiling, cooling) in the wait.
+
+A paragraph can become more than one, in order, where a sensible cook would start part of it
+earlier: "Soak the skewers for 30 minutes, then thread the chicken" becomes "Soak the skewers"
+(wait 30) and "Thread the chicken", with the soaking needing nothing, so it can be done while
+the chicken marinates. Do the same for boiling a pot of water or preheating an oven named in
+the middle of a paragraph. Otherwise keep one out for each one in.
 
 Only prep the recipe asks the cook to do, not how the food is bought: "salmon fillets, pin
 bones and skin removed", "minced beef", "tinned chopped tomatoes", "pre-grated cheese",
@@ -200,8 +208,7 @@ def method(recipe: dict) -> list[dict]:
             *(f"{i}: {p}" for i, p in enumerate(recipe["paragraphs"])),
         ]
     )
-    out = ask_json(MODEL, PROMPT, text, json.dumps(Method.model_json_schema()))["paragraphs"]
-    return out[: len(recipe["paragraphs"])]
+    return ask_json(MODEL, PROMPT, text, json.dumps(Method.model_json_schema()))["paragraphs"]
 
 
 def timed(recipe: dict) -> dict:
