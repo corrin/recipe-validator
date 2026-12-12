@@ -10,7 +10,7 @@ import sys
 from pathlib import Path
 
 from recipe_validator.cook.simulate import cook, sim_foods
-from recipe_validator.kitchen.epic import prep
+from recipe_validator.kitchen.plan import plan
 from recipe_validator.kitchen.schedule import schedule, with_prep
 from recipe_validator.parse.recipe import parse
 from recipe_validator.taste.nutrition import nutrition
@@ -76,23 +76,28 @@ def report(file: str) -> str:
             f"| {outer(r['when_ready'])} |"
         )
 
-    ready = prep(recipe["ingredients"])
+    jobs = plan(recipe)
     out += [
         "",
         "## Getting the ingredients ready (EPIC-KITCHENS-100)",
         "",
-        "| Ingredient | Step | Seconds: median (middle half) | Examples | Of |",
-        "|---|---|---|---|---|",
+        "| Job | Actions (whose EPIC examples timed each, if not its own) | Seconds: median "
+        "(middle half) |",
+        "|---|---|---|",
     ]
-    for p in ready:
-        t = p["timing"]
-        out.append(
-            f"| {p['item']} | {p['step']} | {t.median:.0f} ({t.q25:.0f}–{t.q75:.0f}) | {t.n} "
-            f"| {t.of} |"
-            if t
-            else f"| {p['item']} | {p['step']} | – | 0 | |"
+    for j in jobs:
+        acts = ", ".join(
+            f"{a['verb']} {a['noun']}"
+            + (f" ×{a['times']}" if a["times"] > 1 else "")
+            + ("" if a["of"] == a["noun"] else f" [{a['of']}]")
+            for a in j["actions"]
         )
-    steps = schedule(with_prep(recipe, ready))
+        lo, mid, hi = j["seconds"]
+        out.append(
+            f"| {', '.join(j['ingredients']) or 'clear up'} | {acts} "
+            f"| {mid:.0f} ({lo:.0f}–{hi:.0f}) |"
+        )
+    steps = schedule(with_prep(recipe, jobs))
     total, busy = max(s["end"] for s in steps), sum(s["hands_free"] - s["start"] for s in steps)
     out += [
         "",

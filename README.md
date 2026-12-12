@@ -31,7 +31,7 @@ Each stage is a separate module under `src/recipe_validator/`, run on its own:
 | 1. Get trusted recipes | `get/` | [Scrapy](https://scrapy.org) | done: corpus in the private data repo |
 | 2. Parse recipes | `parse/` | [recipe-scrapers](https://github.com/hhursev/recipe-scrapers), Qwen, [ingredient-parser](https://github.com/strangetom/ingredient-parser), [quantulum3](https://github.com/nielstron/quantulum3) | dish types (`parse/classify.py`); ingredients and steps (`parse/recipe.py`) |
 | 3. Simulate the food cooking | `cook/` | [Kitchen Table](https://github.com/Bytesizedinfo/kitchen-table) (Node) | best-time window per ingredient and oven scenario (`cook/simulate.py`) |
-| 4. Simulate the cook and timing | `kitchen/` | [SimPy](https://simpy.readthedocs.io), [EPIC-KITCHENS-100](https://epic-kitchens.github.io) | one-cook timeline (`kitchen/schedule.py`); getting each ingredient ready, step by step and scaled by quantity, timed from what EPIC's cooks did (`kitchen/epic.py`) |
+| 4. Simulate the cook and timing | `kitchen/` | [SimPy](https://simpy.readthedocs.io), [EPIC-KITCHENS-100](https://epic-kitchens.github.io) | one-cook timeline (`kitchen/schedule.py`); getting each ingredient ready: Qwen lists the actions in EPIC's classes (`kitchen/plan.py`), EPIC's cooks time each one (`kitchen/epic.py`) |
 | 5. Check quantities and ratios | `taste/` | USDA FoodData Central | nutrition and energy density per serving (`taste/nutrition.py`) |
 
 ### One recipe, end to end

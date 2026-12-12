@@ -51,27 +51,25 @@ def schedule(recipe: dict) -> list[dict]:
     return sorted(log, key=lambda r: r["start"])
 
 
-def with_prep(recipe: dict, prep_steps: list[dict]) -> dict:
-    """The recipe with getting each ingredient ready (epic.prep) as steps of its own, one per
-    item, before the first step that uses it; tools go in the sink once everything's ready."""
-    items, by_name = {}, {i["name"]: i["item"] for i in recipe["ingredients"]}
-    for p in prep_steps:
-        items.setdefault(p["item"], 0.0)
-        items[p["item"]] += p["timing"].median / 60 if p["timing"] else 0
-    names = [k for k in items if k != "tools"]
-    steps = [
-        {"text": f"get the {k} ready", "hands_min": round(items[k], 2), "needs": []} for k in names
+def with_prep(recipe: dict, jobs: list[dict]) -> dict:
+    """The recipe with getting the ingredients ready (plan.plan) as steps of their own, each
+    before the first step that uses its ingredients; a job for no ingredients (tools into the
+    sink) waits for all the others."""
+    prep = [
+        {
+            "text": f"get {', '.join(j['ingredients'])} ready" if j["ingredients"] else "clear up",
+            "hands_min": round(j["seconds"][1] / 60, 2),
+            "needs": [] if j["ingredients"] else list(range(i)),
+        }
+        for i, j in enumerate(jobs)
     ]
-    if "tools" in items:
-        steps.append(
-            {
-                "text": "tools into the sink",
-                "hands_min": round(items["tools"], 2),
-                "needs": list(range(len(names))),
-            }
-        )
-    k = len(steps)
-    for s in recipe["steps"]:
-        ready = {names.index(by_name[u]) for u in s.get("uses", []) if by_name.get(u) in names}
-        steps.append(s | {"needs": [j + k for j in s.get("needs", [])] + sorted(ready)})
-    return recipe | {"steps": steps}
+    k, ready = len(prep), {n: i for i, j in enumerate(jobs) for n in j["ingredients"]}
+    steps = [
+        s
+        | {
+            "needs": [j + k for j in s.get("needs", [])]
+            + sorted({ready[u] for u in s.get("uses", []) if u in ready})
+        }
+        for s in recipe["steps"]
+    ]
+    return recipe | {"steps": prep + steps}
