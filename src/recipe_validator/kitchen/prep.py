@@ -75,9 +75,7 @@ def captures() -> pd.DataFrame:
             "capture": i,
             "step": sid,
             "text": text,
-            "seconds": _clip_seconds(
-                c["prep_times"].get(sid, []) + c["step_times"].get(sid, [])
-            ),
+            "seconds": _clip_seconds(c["prep_times"].get(sid, []) + c["step_times"].get(sid, [])),
         }
         for rid, r in json.loads(_recipes_json()).items()
         for i, c in enumerate(r["captures"])
