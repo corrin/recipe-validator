@@ -19,6 +19,7 @@ paragraph that first uses the ingredient, without adding anything the recipe doe
 
 import json
 import os
+from collections import defaultdict
 from functools import cache as once
 
 import httpx
@@ -57,6 +58,14 @@ def _union(segments: list[dict]) -> float:
     return total
 
 
+def _clip_seconds(segments: list[dict]) -> float:
+    """Count overlap only within the same clip, whose timestamps share a clock."""
+    by_clip = defaultdict(list)
+    for segment in segments:
+        by_clip[segment["video"]].append(segment)
+    return sum((_union(clip) for clip in by_clip.values()), 0.0)
+
+
 @once
 def captures() -> pd.DataFrame:
     """Every step of every recorded cook: recipe, capture, step, its text and seconds."""
@@ -66,7 +75,7 @@ def captures() -> pd.DataFrame:
             "capture": i,
             "step": sid,
             "text": text,
-            "seconds": _union(c["prep_times"].get(sid, []) + c["step_times"].get(sid, [])),
+            "seconds": _clip_seconds(c["prep_times"].get(sid, []) + c["step_times"].get(sid, [])),
         }
         for rid, r in json.loads(_recipes_json()).items()
         for i, c in enumerate(r["captures"])
