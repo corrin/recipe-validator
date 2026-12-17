@@ -1,7 +1,31 @@
+import json
+from unittest.mock import patch
+
 import numpy as np
 
 from recipe_validator.kitchen import prep
 from recipe_validator.kitchen.schedule import schedule
+
+
+def test_capture_unions_overlaps_only_within_each_clip():
+    fixture = {
+        "recipe": {
+            "steps": {"step": "Mix", "untimed": "Rest"},
+            "captures": [
+                {
+                    "prep_times": {"step": [{"video": "A", "start": 0, "end": 5}]},
+                    "step_times": {
+                        "step": [
+                            {"video": "A", "start": 3, "end": 7},
+                            {"video": "B", "start": 2, "end": 6},
+                        ]
+                    },
+                }
+            ],
+        }
+    }
+    with patch.object(prep, "_recipes_json", return_value=json.dumps(fixture)):
+        assert prep.captures.__wrapped__().seconds.tolist() == [11.0, 0.0]
 
 
 def test_neither_optimistic_nor_pessimistic_on_recipes_it_has_not_seen():
