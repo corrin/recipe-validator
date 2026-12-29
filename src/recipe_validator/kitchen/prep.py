@@ -11,6 +11,12 @@ zero: neither optimistic nor pessimistic. Counting verbs keeps that true however
 writer splits the method: with each HD-EPIC recipe joined into one paragraph it's still within
 about 15%.
 
+Amounts count too: every G grams of ingredient the cook works by hand in a step (peels, chops,
+grates...) counts as one more thing to do, on both sides. Qwen says which ingredients those
+are, the same way for HD-EPIC's steps (whose cooks weighed what they used) and ours (grams from
+our parse). On HD-EPIC this takes the typical error from 35% to 32%, and with each recipe in one
+paragraph the bias from -76 s to -19 s.
+
 We time the writer's own method paragraphs. HD-EPIC's recipes say what's done to an
 ingredient in the method ("sweat one chopped onion"); many recipes say it in the ingredient list
 ("1 red onion, diced") and then just "add the onion". So Qwen first writes that prep into the
@@ -38,6 +44,7 @@ RECIPES = (
 )
 EMBEDDING = "BAAI/bge-small-en-v1.5"
 K = 10  # our choice
+G = 100  # grams worked by hand that count as one more thing to do: 50-100 fit HD-EPIC best
 # cloud sessions can reach Hugging Face's CDN but not its newer Xet storage host
 os.environ.setdefault("HF_HUB_DISABLE_XET", "1")
 
@@ -87,15 +94,69 @@ def verbs(texts: list[str]) -> np.ndarray:
     return np.array([max(1, sum(t.pos_ == "VERB" for t in d)) for d in _nlp().pipe(texts)])
 
 
+WORKED = """For each step of this recipe, in order, list the ingredients the cook works by hand
+in it, piece by piece: peeling, chopping, slicing, dicing, grating, crushing, cracking, washing,
+tearing, crumbling, zesting, juicing, picking leaves, shredding. Not ones only measured, added,
+poured, stirred, cooked or served. An ingredient bought ready to use (minced beef, tinned
+tomatoes, grated cheese) isn't worked. Name them exactly as the ingredient list does."""
+
+
+def worked(texts: list[str], grams: dict[str, float]) -> np.ndarray:
+    """Grams of ingredient each step has the cook work by hand (which ones: Qwen)."""
+    if not texts or not grams:
+        return np.zeros(len(texts))
+    names = sorted(grams)
+    schema = {
+        "type": "object",
+        "properties": {
+            "steps": {
+                "type": "array",
+                "items": {"type": "array", "items": {"type": "string", "enum": names}},
+            }
+        },
+        "required": ["steps"],
+        "additionalProperties": False,
+    }
+    text = "\n".join(
+        ["Ingredients:", *names, "", "Steps:", *(f"{i}: {t}" for i, t in enumerate(texts))]
+    )
+    reply = ask_json(MODEL, WORKED, text, json.dumps(schema))["steps"]
+    reply = (reply + [[]] * len(texts))[: len(texts)]
+    return np.array([sum(grams.get(n, 0) for n in set(step)) for step in reply], float)
+
+
+def _hd_grams(ingredients: dict) -> dict[str, float]:
+    """An HD-EPIC recipe's weighed ingredients, in grams (ml taken as grams; spoons and
+    unweighed ones left out, being small)."""
+    g = {}
+    for i in ingredients.values():
+        per = {"g": 1, "kg": 1000, "ml": 1}.get(str(i["amount_unit"]).strip().lower())
+        try:
+            amount = float(i["amount"])
+        except ValueError:
+            continue
+        if per:
+            g[i["name"]] = g.get(i["name"], 0) + amount * per
+    return g
+
+
 @once
 def steps() -> pd.DataFrame:
-    """Each HD-EPIC recipe step, with its mean seconds over the cooks who did it, and verbs."""
+    """Each HD-EPIC recipe step, with its mean seconds over the cooks who did it, its verbs and
+    the grams it works by hand."""
     s = (
         captures()
         .groupby(["recipe", "step"], as_index=False, sort=False)
         .agg(text=("text", "first"), seconds=("seconds", "mean"))
     )
-    return s.assign(verbs=verbs(s.text.tolist()))
+    recipes = json.loads(_recipes_json())
+    grams = {
+        r: worked(g.text.tolist(), _hd_grams(recipes[r]["captures"][0]["ingredients"]))
+        for r, g in s.groupby("recipe", sort=False)
+    }
+    s["grams"] = np.concatenate([grams[r] for r in s.recipe.unique()])
+    s["verbs"] = verbs(s.text.tolist())
+    return s.assign(work=s.verbs + s.grams / G)
 
 
 @once
@@ -115,14 +176,15 @@ def _embedded() -> np.ndarray:
     return embed(steps().text.tolist())
 
 
-def _guess(texts: list[str], among: np.ndarray) -> np.ndarray:
-    """Seconds per verb of the K steps (of those in `among`) most like each text, times the
-    text's own verbs: so a paragraph with five things to do counts five, however the writer
-    split the method."""
+def _guess(texts: list[str], grams, among: np.ndarray) -> np.ndarray:
+    """Seconds per thing to do of the K steps (of those in `among`) most like each text, times
+    the text's own things to do (verbs, plus one per G grams worked by hand): so a paragraph
+    with five things to do counts five, however the writer split the method, and 12 eggs count
+    more than 2."""
     s = steps()[among]
     idx = np.argsort(-(embed(texts) @ _embedded()[among].T), axis=1)[:, :K]
-    per_verb = (s.seconds.to_numpy() / s.verbs.to_numpy())[idx].mean(axis=1)
-    return per_verb * verbs(texts)
+    per_work = (s.seconds.to_numpy() / s.work.to_numpy())[idx].mean(axis=1)
+    return per_work * (verbs(texts) + np.asarray(grams, float) / G)
 
 
 @once
@@ -133,8 +195,10 @@ def left_out(merge: int = 1) -> pd.DataFrame:
     s, truth = steps(), captures().groupby(["recipe", "capture"]).seconds.sum()
     guess = {}
     for r, g in s.groupby("recipe", sort=False):
-        texts = [" ".join(g.text.iloc[i : i + merge]) for i in range(0, len(g), merge)]
-        guess[r] = _guess(texts, (s.recipe != r).to_numpy()).sum()
+        parts = range(0, len(g), merge)
+        texts = [" ".join(g.text.iloc[i : i + merge]) for i in parts]
+        grams = [g.grams.iloc[i : i + merge].sum() for i in parts]
+        guess[r] = _guess(texts, grams, (s.recipe != r).to_numpy()).sum()
     return pd.DataFrame({"truth": truth, "guess": truth.index.get_level_values(0).map(guess)})
 
 
@@ -144,9 +208,10 @@ def scale() -> float:
     return float(np.median(d.truth / d.guess))
 
 
-def seconds(texts: list[str]) -> np.ndarray:
-    """How long each of these recipe steps keeps the cook busy, prep included."""
-    return _guess(texts, np.ones(len(steps()), bool)) * scale()
+def seconds(texts: list[str], grams) -> np.ndarray:
+    """How long each of these recipe steps keeps the cook busy, prep included, given the grams
+    of ingredient each works by hand."""
+    return _guess(texts, grams, np.ones(len(steps()), bool)) * scale()
 
 
 class Paragraph(BaseModel):
@@ -217,7 +282,9 @@ def timed(recipe: dict) -> dict:
     paras = method(recipe)
     keep = [i for i, p in enumerate(paras) if p["text"].strip()]
     at = {i: n for n, i in enumerate(keep)}
-    mins = seconds([paras[i]["text"] for i in keep]) / 60
+    texts = [paras[i]["text"] for i in keep]
+    grams = {i["name"]: i["grams"] for i in recipe.get("ingredients", [])}
+    mins = seconds(texts, worked(texts, grams)) / 60
     steps = [
         paras[i]
         | {"hands_min": float(m), "needs": [at[j] for j in paras[i]["needs"] if j in at and j < i]}
