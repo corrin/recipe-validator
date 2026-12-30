@@ -249,7 +249,10 @@ A paragraph can become more than one, in order, where a sensible cook would star
 earlier: "Soak the skewers for 30 minutes, then thread the chicken" becomes "Soak the skewers"
 (wait 30) and "Thread the chicken", with the soaking needing nothing, so it can be done while
 the chicken marinates. Do the same for boiling a pot of water or preheating an oven named in
-the middle of a paragraph. Otherwise keep one out for each one in.
+the middle of a paragraph. And split a paragraph wherever the cook has work to do after one of
+its waits: "boil the eggs 10 minutes, cool, then peel and halve them" becomes "boil the eggs"
+(wait 10, plus cooling) and "peel and halve the eggs", needing it, so a paragraph's wait always
+comes at its end. Otherwise keep one out for each one in.
 
 Only prep the recipe asks the cook to do, not how the food is bought: "salmon fillets, pin
 bones and skin removed", "minced beef", "tinned chopped tomatoes", "pre-grated cheese",
