@@ -1,4 +1,5 @@
 import numpy as np
+import pytest
 
 from recipe_validator.kitchen import prep
 from recipe_validator.kitchen.schedule import schedule
@@ -47,3 +48,11 @@ def test_a_step_per_method_paragraph_headings_dropped_and_waits_kept(monkeypatch
     log = schedule(prep.timed(recipe))
     assert [s["text"][:4] for s in log] == ["Peel", "Add "]
     assert log[1]["start"] >= log[0]["end"] and log[1]["end"] - log[1]["hands_free"] == 10
+
+
+def test_twelve_eggs_take_twelve_eggs_handling_and_one_fetch():
+    peel = "Peel the hard-boiled eggs, cut them in half and scoop out the yolks."
+    one, two, twelve = prep.seconds([peel] * 3, [{"eggs": 1}, {"eggs": 2}, {"eggs": 12}])
+    assert twelve - one == pytest.approx(11 * (two - one))  # each more egg costs the same
+    assert 0 < one - (two - one) < one  # the fetching, once, is part of the first egg's time
+    assert 30 < two - one < 150  # seconds to peel, halve and scoop one more egg
