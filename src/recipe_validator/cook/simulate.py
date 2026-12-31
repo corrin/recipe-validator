@@ -78,6 +78,15 @@ def _sim_foods(version: str) -> dict:
     return json.loads(subprocess.check_output(["node", "--input-type=module", "-e", js], text=True))
 
 
+def boil_minutes(liquid_ml: float, start_c: float) -> float:
+    """Minutes to bring this much water (or stock) to the boil in a pot on one zone of the Miele
+    KM 7678 hob at full power, from Kitchen Table."""
+    if liquid_ml <= 0:
+        return 0.0
+    scenario = {"method": "heat", "liquid_kg": round(liquid_ml / 1000, 2), "start_c": start_c}
+    return run(json.dumps(scenario, sort_keys=True))["minutes"]
+
+
 def sim_foods() -> dict[str, dict]:
     """Kitchen Table's foods that have a doneness ladder: id -> name, ladder (least cooked first;
     veg can also fall apart, 'collapsed') and the rung tasters prefer, where a source gives one."""

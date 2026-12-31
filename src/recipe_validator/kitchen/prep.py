@@ -336,8 +336,15 @@ class Paragraph(BaseModel):
     )
     wait_min: float = Field(
         description="minutes in this paragraph the food then cooks, bakes, chills, rests, "
-        "marinates or heats up unattended, added up (shortest the recipe gives); 0 if none"
+        "marinates or heats up unattended, added up (shortest the recipe gives); 0 if none. "
+        "Not the time to bring a liquid to the boil: give that liquid in boil_ml instead"
     )
+    boil_ml: float = Field(
+        description="ml of water, stock or other liquid this paragraph brings to the boil from "
+        "cold (as much as the recipe says, or would need: a pot for pasta, water to cover 12 "
+        "eggs); 0 if none"
+    )
+    boil_from_c: float = Field(description="its temperature first: tap 15, fridge 4, room 22")
     wait_max_min: float | None = Field(description="the longest the recipe allows, if a range")
     needs: list[int] = Field(
         description="earlier paragraphs of yours (from 0) that must be finished first"
@@ -375,7 +382,9 @@ bones and skin removed", "minced beef", "tinned chopped tomatoes", "pre-grated c
 
 A heading ("Make the sauce"), a note, a storage or make-ahead tip, or a serving suggestion
 isn't something the cook does now: give text ''. Waits are the unattended time in the
-paragraph (preheating, simmering, baking, chilling, marinating, resting), added up."""
+paragraph (preheating, simmering, baking, chilling, marinating, resting), added up. Bringing
+a liquid to the boil isn't counted in the wait: say how much liquid instead, and it's timed on
+the hob."""
 
 
 def method(recipe: dict) -> list[dict]:
@@ -394,6 +403,13 @@ def method(recipe: dict) -> list[dict]:
     return ask_json(MODEL, PROMPT, text, json.dumps(Method.model_json_schema()))["paragraphs"]
 
 
+def _boil(paragraph: dict) -> float:
+    """Minutes it takes to bring the paragraph's liquid to the boil (Kitchen Table)."""
+    from recipe_validator.cook.simulate import boil_minutes
+
+    return boil_minutes(paragraph.get("boil_ml") or 0, paragraph.get("boil_from_c", 15))
+
+
 def timed(recipe: dict) -> dict:
     """The recipe as the robot cook does it, a step per method paragraph as its writer wrote
     it (the size of step HD-EPIC times), each with hands_min from HD-EPIC."""
@@ -405,7 +421,11 @@ def timed(recipe: dict) -> dict:
     mins = seconds(texts, worked(texts, grams)) / 60
     steps = [
         paras[i]
-        | {"hands_min": float(m), "needs": [at[j] for j in paras[i]["needs"] if j in at and j < i]}
+        | {
+            "hands_min": float(m),
+            "wait_min": paras[i]["wait_min"] + _boil(paras[i]),
+            "needs": [at[j] for j in paras[i]["needs"] if j in at and j < i],
+        }
         for i, m in zip(keep, mins, strict=True)
     ]
     return recipe | {"steps": steps}

@@ -3,12 +3,26 @@
 //  oven?: {model, mode, humidity} (Kitchen Table's OVENS),
 //  minutes | max_min, rest_min?}. With minutes, cooks that long; else until safe or max_min.
 // rest_min: then out onto a board on the bench for that long (carry-over cooking).
+// Or {method: heat, liquid_kg, start_c, foods?: [{food, count, mass_g?}], lid?, max_min?}: a pot
+// of water (with any food in it from cold) on one zone of the Miele KM 7678 hob at 10, until it
+// boils; returns the minutes.
 // Doneness (at the centre, and by depth: Piece.donenessProfile), surface temperature and the water
 // kept in the outer 2 mm are sampled every 30 s.
 import { text } from 'node:stream/consumers';
 import { World } from '../../../vendor/kitchen-table/js/sim/world.js';
 
 const s = JSON.parse(await text(process.stdin));
+if (s.method === 'heat') {
+  const H = new World({ hob: 'miele_km7678fl' }), pot = H.pot;
+  pot.water = s.liquid_kg; pot.T = s.start_c; pot.lid = !!s.lid; pot.burner.setting = 10;
+  for (const f of s.foods ?? []) for (let i = 0; i < f.count; i++) {
+    const q = H.add(f.food, { mass: (f.mass_g ?? 0) / 1000, T0: s.start_c }); H.place(q, 'pot');
+  }
+  let t = 0;
+  while (!pot.boiling && t < (s.max_min ?? 60) * 60) { H.tick(1); t++; }
+  console.log(JSON.stringify({ minutes: t / 60, boiling: pot.boiling, water_kg: pot.water }));
+  process.exit(0);
+}
 const W = new World();
 const p = W.add(s.food, { mass: (s.mass_g ?? 0) / 1000, thickness: (s.thickness_mm ?? 0) / 1000 });
 const m0 = p.mass();

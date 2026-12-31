@@ -56,3 +56,17 @@ def test_twelve_eggs_take_twelve_eggs_handling_and_one_fetch():
     assert twelve - one == pytest.approx(11 * (two - one))  # each more egg costs the same
     assert 0 < one - (two - one) < one  # the fetching, once, is part of the first egg's time
     assert 30 < two - one < 150  # seconds to peel, halve and scoop one more egg
+
+
+def test_bringing_water_to_the_boil_is_timed_on_the_hob(monkeypatch):
+    para = {
+        "text": "Cover the eggs with water and boil 10 minutes",
+        "wait_min": 10,
+        "wait_max_min": None,
+        "needs": [],
+        "boil_ml": 2000,
+        "boil_from_c": 15,
+    }
+    monkeypatch.setattr(prep, "ask_json", lambda *_: {"paragraphs": [para]})
+    step = prep.timed({"title": "t", "lines": [], "paragraphs": ["Boil"]})["steps"][0]
+    assert 14 < step["wait_min"] < 19  # 10 boiling, plus 2 litres heating on 2.2 kW: ~6
